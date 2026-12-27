@@ -1,6 +1,7 @@
 import os
 import json
 import uuid
+import secrets
 from flask import (
     Flask, render_template, request, redirect, url_for,
     session, flash, send_from_directory
@@ -20,6 +21,45 @@ db.init_db()
 
 def clear_session():
     session.clear()
+
+
+def make_unique_school_code(conn):
+    """توليد كود فريد للمدرسة مباشرة."""
+    for _ in range(100):
+        code = "SCH-" + secrets.token_hex(2).upper()
+        if not conn.execute("SELECT 1 FROM schools WHERE code = ?", (code,)).fetchone():
+            return code
+    return "SCH-" + secrets.token_hex(3).upper()
+
+
+def make_student_pin(conn, school_id, length=4):
+    """توليد رمز PIN فريد للطالب مكون من 4 أرقام داخل نفس المدرسة."""
+    for _ in range(200):
+        pin = "".join(str(secrets.randbelow(10)) for _ in range(length))
+        if pin.startswith("0"):
+            continue
+        row = conn.execute(
+            "SELECT 1 FROM students WHERE school_id = ? AND pin = ?",
+            (school_id, pin),
+        ).fetchone()
+        if not row:
+            return pin
+    return str(10000 + secrets.randbelow(89999))
+
+
+def make_user_pin(conn, school_id, length=4):
+    """توليد رمز PIN فريد للمعلم/الموجه/المدير داخل نفس المدرسة."""
+    for _ in range(200):
+        pin = "".join(str(secrets.randbelow(10)) for _ in range(length))
+        if pin.startswith("0"):
+            continue
+        row = conn.execute(
+            "SELECT 1 FROM users WHERE school_id = ? AND pin = ?",
+            (school_id, pin),
+        ).fetchone()
+        if not row:
+            return pin
+    return str(10000 + secrets.randbelow(89999))
 
 
 @app.route("/uploads/<path:filename>")
@@ -298,21 +338,28 @@ def dashboard():
 @app.route("/admin/school/create", methods=["POST"])
 def create_school():
     if session.get("role") != "admin":
+        flash("انتهت جلسة مسؤول المنصة، يرجى تسجيل الدخول مجدداً.")
         return redirect(url_for("portal"))
     name = request.form.get("name", "").strip()
     coordinator_pin = str(request.form.get("coordinator_pin", "")).strip()
     if not name or not coordinator_pin:
         flash("يرجى إدخال اسم المدرسة والرقم السري لمنسق نافس.")
         return redirect(url_for("dashboard"))
+
     conn = db.get_db()
-    code = db.generate_school_code(conn)
-    conn.execute(
-        "INSERT INTO schools (name, code, coordinator_pin, is_active) VALUES (?, ?, ?, 1)",
-        (name, code, coordinator_pin),
-    )
-    conn.commit()
-    conn.close()
-    flash(f"تم إنشاء المدرسة بنجاح. كود المدرسة: {code}")
+    try:
+        code = make_unique_school_code(conn)
+        conn.execute(
+            "INSERT INTO schools (name, code, coordinator_pin, is_active) VALUES (?, ?, ?, 1)",
+            (name, code, coordinator_pin),
+        )
+        conn.commit()
+        flash(f"تم إنشاء المدرسة بنجاح! كود المدرسة: {code}")
+    except Exception as e:
+        conn.rollback()
+        flash(f"تعذرت إضافة المدرسة: {e}")
+    finally:
+        conn.close()
     return redirect(url_for("dashboard"))
 
 
@@ -342,16 +389,21 @@ def add_team_member():
         flash("بيانات غير مكتملة.")
         return redirect(url_for("dashboard"))
     conn = db.get_db()
-    school_id = session["school_id"]
-    pin = db.generate_pin(conn, "users", school_id=school_id)
-    token = db.generate_token(conn)
-    conn.execute(
-        "INSERT INTO users (school_id, name, role, pin, access_token) VALUES (?, ?, ?, ?, ?)",
-        (school_id, name, role, pin, token),
-    )
-    conn.commit()
-    conn.close()
-    flash(f"تمت إضافة {name} برمز دخول: {pin}")
+    try:
+        school_id = session["school_id"]
+        pin = make_user_pin(conn, school_id)
+        token = secrets.token_urlsafe(8)[:8]
+        conn.execute(
+            "INSERT INTO users (school_id, name, role, pin, access_token) VALUES (?, ?, ?, ?, ?)",
+            (school_id, name, role, pin, token),
+        )
+        conn.commit()
+        flash(f"تمت إضافة {name} برمز دخول: {pin}")
+    except Exception as e:
+        conn.rollback()
+        flash(f"تعذرت إضافة العضو: {e}")
+    finally:
+        conn.close()
     return redirect(url_for("dashboard"))
 
 
@@ -370,18 +422,23 @@ def add_students():
 
     names = [line.strip() for line in bulk_names.splitlines() if line.strip()]
     conn = db.get_db()
-    school_id = session["school_id"]
-    added = 0
-    for nm in names:
-        pin = db.generate_pin(conn, "students", school_id=school_id)
-        conn.execute(
-            "INSERT INTO students (school_id, name, grade, class_name, pin) VALUES (?, ?, ?, ?, ?)",
-            (school_id, nm, grade, class_name, pin),
-        )
-        added += 1
-    conn.commit()
-    conn.close()
-    flash(f"تمت إضافة {added} طالب/طلاب وتوليد رموز الدخول بنجاح.")
+    try:
+        school_id = session["school_id"]
+        added = 0
+        for nm in names:
+            pin = make_student_pin(conn, school_id)
+            conn.execute(
+                "INSERT INTO students (school_id, name, grade, class_name, pin) VALUES (?, ?, ?, ?, ?)",
+                (school_id, nm, grade, class_name, pin),
+            )
+            added += 1
+        conn.commit()
+        flash(f"تمت إضافة {added} طالب/طلاب وتوليد رموز الدخول بنجاح.")
+    except Exception as e:
+        conn.rollback()
+        flash(f"تعذرت إضافة الطلاب: {e}")
+    finally:
+        conn.close()
     return redirect(url_for("dashboard"))
 
 
