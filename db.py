@@ -3,9 +3,9 @@ import secrets
 import sqlite3
 
 try:
-    import libsql_experimental as libsql
+    import libsql_client
 except ImportError:
-    libsql = None
+    libsql_client = None
 
 DB_PATH = os.environ.get("DATABASE_PATH", "nafes_v2.db")
 TURSO_DATABASE_URL = os.environ.get("TURSO_DATABASE_URL", "").strip()
@@ -25,59 +25,84 @@ class _DictRow(dict):
 
 
 class _TursoCursor:
-    def __init__(self, cur):
-        self._cur = cur
-
-    def _wrap(self, row):
-        if row is None:
-            return None
-        cols = [d[0] for d in (self._cur.description or [])]
-        return _DictRow(cols, row)
+    def __init__(self, result_set=None, client=None):
+        self._client = client
+        self._rows = []
+        self.lastrowid = None
+        self.rowcount = 0
+        if result_set is not None:
+            cols = list(getattr(result_set, "columns", []))
+            raw_rows = getattr(result_set, "rows", [])
+            self._rows = [_DictRow(cols, r) for r in raw_rows]
+            self.lastrowid = getattr(result_set, "last_insert_rowid", None)
+            self.rowcount = getattr(result_set, "rows_affected", 0)
+        self._index = 0
 
     def execute(self, sql, params=()):
-        self._cur.execute(sql, tuple(params) if params else ())
+        res = self._client.execute(sql, list(params) if params else [])
+        cols = list(getattr(res, "columns", []))
+        raw_rows = getattr(res, "rows", [])
+        self._rows = [_DictRow(cols, r) for r in raw_rows]
+        self.lastrowid = getattr(res, "last_insert_rowid", None)
+        self.rowcount = getattr(res, "rows_affected", 0)
+        self._index = 0
         return self
 
     def fetchone(self):
-        return self._wrap(self._cur.fetchone())
+        if self._index < len(self._rows):
+            row = self._rows[self._index]
+            self._index += 1
+            return row
+        return None
 
     def fetchall(self):
-        return [self._wrap(r) for r in self._cur.fetchall()]
+        if self._index == 0:
+            self._index = len(self._rows)
+            return self._rows
+        remaining = self._rows[self._index:]
+        self._index = len(self._rows)
+        return remaining
 
 
 class _TursoConnection:
-    def __init__(self, conn):
-        self._conn = conn
+    def __init__(self, client):
+        self._client = client
 
     def cursor(self):
-        return _TursoCursor(self._conn.cursor())
+        return _TursoCursor(client=self._client)
 
     def execute(self, sql, params=()):
-        cur = self.cursor()
-        cur.execute(sql, params)
-        return cur
+        res = self._client.execute(sql, list(params) if params else [])
+        return _TursoCursor(result_set=res, client=self._client)
 
     def commit(self):
-        self._conn.commit()
+        # libsql-client يحفظ العمليات تلقائياً في Turso
+        pass
 
     def rollback(self):
-        if hasattr(self._conn, "rollback"):
-            self._conn.rollback()
+        pass
 
     def close(self):
-        self._conn.close()
+        self._client.close()
+
+
+def _normalize_turso_url(url: str) -> str:
+    """تحويل رابط libsql:// إلى https:// لتوافق أفضل مع libsql-client على Render."""
+    if url.startswith("libsql://"):
+        return "https://" + url[len("libsql://"):]
+    return url
 
 
 def get_db():
-    """الاتصال بقاعدة Turso السحابية إن كانت متاحة، وإلا بـ SQLite محلياً."""
-    if libsql and TURSO_DATABASE_URL and TURSO_AUTH_TOKEN:
-        raw_conn = libsql.connect(
-            DB_PATH,
-            sync_url=TURSO_DATABASE_URL,
+    """الاتصال بقاعدة Turso السحابية عبر libsql-client إن كانت متاحة، وإلا بـ SQLite محلياً."""
+    if libsql_client and TURSO_DATABASE_URL and TURSO_AUTH_TOKEN:
+        url = _normalize_turso_url(TURSO_DATABASE_URL)
+        client = libsql_client.create_client_sync(
+            url=url,
             auth_token=TURSO_AUTH_TOKEN,
         )
-        raw_conn.execute("PRAGMA foreign_keys = ON;")
-        return _TursoConnection(raw_conn)
+        client.execute("PRAGMA foreign_keys = ON;")
+        return _TursoConnection(client)
 
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -232,5 +257,5 @@ def get_admin_stats():
 
 if __name__ == "__main__":
     init_db()
-    mode = "Turso" if (libsql and TURSO_DATABASE_URL and TURSO_AUTH_TOKEN) else "SQLite"
+    mode = "Turso" if (libsql_client and TURSO_DATABASE_URL and TURSO_AUTH_TOKEN) else "SQLite"
     print(f"OK: {mode} ({DB_PATH})")
