@@ -1,15 +1,20 @@
 import os
 import json
-from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
+import uuid
+from flask import (
+    Flask, render_template, request, redirect, url_for,
+    session, flash, send_from_directory
+)
 import db
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "nafes-v2-secret-key-change-me")
-
-# رمز مسؤول المنصة (يُفضّل تغييره من Environment في Render)
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "1234")
 
-# إنشاء الجداول تلقائياً عند تشغيل السيرفر
+UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024  # 20MB max
+
 db.init_db()
 
 
@@ -17,9 +22,13 @@ def clear_session():
     session.clear()
 
 
+@app.route("/uploads/<path:filename>")
+def uploaded_file(filename):
+    return send_from_directory(UPLOAD_DIR, filename)
+
+
 @app.route("/")
 def portal():
-    """البوابة الرئيسية: تعرض البطاقات الـ 6 منفصلة فقط."""
     if "role" in session:
         return redirect(url_for("dashboard"))
     return render_template("portal.html")
@@ -27,7 +36,6 @@ def portal():
 
 @app.route("/login", methods=["POST"])
 def login():
-    """تسجيل الدخول وعزل الجلسة حسب الدور."""
     role = request.form.get("role", "").strip()
     pin = str(request.form.get("pin", "")).strip()
     school_code = request.form.get("school_code", "").strip().upper()
@@ -38,7 +46,6 @@ def login():
 
     conn = db.get_db()
 
-    # 1. مسؤول المنصة
     if role == "admin":
         if pin == str(ADMIN_PIN).strip():
             clear_session()
@@ -50,7 +57,6 @@ def login():
         conn.close()
         return redirect(url_for("portal"))
 
-    # بقية الأدوار مرتبطة بمدرسة
     school = conn.execute(
         "SELECT * FROM schools WHERE code = ?", (school_code,)
     ).fetchone() if school_code else None
@@ -65,22 +71,22 @@ def login():
         conn.close()
         return redirect(url_for("portal"))
 
-    # 2. منسق نافس
     if role == "coordinator":
         if str(school["coordinator_pin"]).strip() == pin:
             clear_session()
-            session["role"] = "coordinator"
-            session["school_id"] = school["id"]
-            session["school_name"] = school["name"]
-            session["school_code"] = school["code"]
-            session["name"] = "منسق نافس"
+            session.update({
+                "role": "coordinator",
+                "school_id": school["id"],
+                "school_name": school["name"],
+                "school_code": school["code"],
+                "name": "منسق نافس",
+            })
             conn.close()
             return redirect(url_for("dashboard"))
         flash("رمز منسق نافس غير صحيح.")
         conn.close()
         return redirect(url_for("portal"))
 
-    # 3. معلم / موجه / مدير
     if role in ("teacher", "counselor", "principal"):
         user = conn.execute(
             "SELECT * FROM users WHERE school_id = ? AND role = ? AND pin = ?",
@@ -88,19 +94,20 @@ def login():
         ).fetchone()
         if user:
             clear_session()
-            session["role"] = role
-            session["user_id"] = user["id"]
-            session["school_id"] = school["id"]
-            session["school_name"] = school["name"]
-            session["school_code"] = school["code"]
-            session["name"] = user["name"]
+            session.update({
+                "role": role,
+                "user_id": user["id"],
+                "school_id": school["id"],
+                "school_name": school["name"],
+                "school_code": school["code"],
+                "name": user["name"],
+            })
             conn.close()
             return redirect(url_for("dashboard"))
         flash("رمز الدخول غير صحيح لهذا الدور.")
         conn.close()
         return redirect(url_for("portal"))
 
-    # 4. الطالب
     if role == "student":
         student = conn.execute(
             "SELECT * FROM students WHERE school_id = ? AND pin = ?",
@@ -108,14 +115,16 @@ def login():
         ).fetchone()
         if student:
             clear_session()
-            session["role"] = "student"
-            session["student_id"] = student["id"]
-            session["school_id"] = school["id"]
-            session["school_name"] = school["name"]
-            session["school_code"] = school["code"]
-            session["name"] = student["name"]
-            session["grade"] = student["grade"]
-            session["class_name"] = student["class_name"]
+            session.update({
+                "role": "student",
+                "student_id": student["id"],
+                "school_id": school["id"],
+                "school_name": school["name"],
+                "school_code": school["code"],
+                "name": student["name"],
+                "grade": student["grade"],
+                "class_name": student["class_name"],
+            })
             conn.close()
             return redirect(url_for("dashboard"))
         flash("رمز الطالب غير صحيح.")
@@ -133,9 +142,82 @@ def logout():
     return redirect(url_for("portal"))
 
 
+def analyze_exam(conn, exam_row):
+    """حساب تحليل مجموعة الطلاب وكل طالب مفرد (نقاط القوة والضعف حسب المهارة)."""
+    questions = json.loads(exam_row["questions_json"] or "[]")
+    total_q = len(questions)
+    subs = conn.execute("""
+        SELECT s.*, st.name AS student_name, st.grade, st.class_name, st.pin
+        FROM submissions s
+        JOIN students st ON st.id = s.student_id
+        WHERE s.exam_id = ?
+        ORDER BY s.score DESC
+    """, (exam_row["id"],)).fetchall()
+
+    skill_totals = {}
+    student_reports = []
+
+    for sub in subs:
+        ans = json.loads(sub["answers_json"] or "{}")
+        st_skills = {}
+        for idx, q in enumerate(questions, start=1):
+            sk = (q.get("skill") or "مهارة عامة").strip()
+            correct = (ans.get(str(idx)) == q.get("answer"))
+            skill_totals.setdefault(sk, {"ok": 0, "all": 0})
+            skill_totals[sk]["all"] += 1
+            if correct:
+                skill_totals[sk]["ok"] += 1
+            st_skills.setdefault(sk, {"ok": 0, "all": 0})
+            st_skills[sk]["all"] += 1
+            if correct:
+                st_skills[sk]["ok"] += 1
+
+        strengths, weaknesses = [], []
+        for sk, v in st_skills.items():
+            pct = round((v["ok"] / v["all"]) * 100) if v["all"] else 0
+            if pct >= 75:
+                strengths.append(f"{sk} ({pct}%)")
+            elif pct < 60:
+                weaknesses.append(f"{sk} ({pct}%)")
+
+        student_reports.append({
+            "student_id": sub["student_id"],
+            "name": sub["student_name"],
+            "grade": sub["grade"],
+            "class_name": sub["class_name"],
+            "score": int(sub["score"]),
+            "total": int(sub["total_questions"]),
+            "pct": round((sub["score"] / sub["total_questions"]) * 100) if sub["total_questions"] else 0,
+            "strengths": strengths,
+            "weaknesses": weaknesses,
+        })
+
+    group_skills = []
+    group_strengths, group_weaknesses = [], []
+    for sk, v in skill_totals.items():
+        pct = round((v["ok"] / v["all"]) * 100) if v["all"] else 0
+        group_skills.append({"skill": sk, "pct": pct})
+        if pct >= 75:
+            group_strengths.append(f"{sk} ({pct}%)")
+        elif pct < 60:
+            group_weaknesses.append(f"{sk} ({pct}%)")
+
+    avg_pct = round(sum(r["pct"] for r in student_reports) / len(student_reports)) if student_reports else 0
+
+    return {
+        "exam": exam_row,
+        "total_q": total_q,
+        "submissions_count": len(student_reports),
+        "avg_pct": avg_pct,
+        "group_skills": group_skills,
+        "group_strengths": group_strengths,
+        "group_weaknesses": group_weaknesses,
+        "student_reports": student_reports,
+    }
+
+
 @app.route("/dashboard")
 def dashboard():
-    """الشاشة المعزولة: تعرض وحدة الدور المسجل دخوله فقط."""
     role = session.get("role")
     if not role:
         return redirect(url_for("portal"))
@@ -163,9 +245,18 @@ def dashboard():
             "SELECT * FROM students WHERE school_id = ? ORDER BY grade, class_name, name",
             (school_id,),
         ).fetchall()
-        ctx["exams"] = conn.execute(
+        exams = conn.execute(
             "SELECT * FROM exams WHERE school_id = ? ORDER BY id DESC", (school_id,)
         ).fetchall()
+        ctx["exams"] = exams
+
+        selected_id = request.args.get("exam_id", type=int)
+        selected_exam = None
+        if selected_id:
+            selected_exam = next((e for e in exams if e["id"] == selected_id), None)
+        elif exams:
+            selected_exam = exams[0]
+        ctx["analysis"] = analyze_exam(conn, selected_exam) if selected_exam else None
 
     elif role == "student":
         school_id = session["school_id"]
@@ -179,6 +270,11 @@ def dashboard():
                ORDER BY id DESC""",
             (school_id, session["grade"], session["class_name"]),
         ).fetchall()
+        done_rows = conn.execute(
+            "SELECT exam_id, score, total_questions FROM submissions WHERE student_id = ?",
+            (session["student_id"],),
+        ).fetchall()
+        ctx["done_map"] = {r["exam_id"]: r for r in done_rows}
 
     conn.close()
     return render_template("dashboard.html", **ctx)
@@ -195,7 +291,6 @@ def create_school():
     if not name or not coordinator_pin:
         flash("يرجى إدخال اسم المدرسة والرقم السري لمنسق نافس.")
         return redirect(url_for("dashboard"))
-
     conn = db.get_db()
     code = db.generate_school_code(conn)
     conn.execute(
@@ -233,7 +328,6 @@ def add_team_member():
     if not name or role not in ("teacher", "counselor", "principal"):
         flash("بيانات غير مكتملة.")
         return redirect(url_for("dashboard"))
-
     conn = db.get_db()
     school_id = session["school_id"]
     pin = db.generate_pin(conn, "users", school_id=school_id)
@@ -248,6 +342,150 @@ def add_team_member():
     return redirect(url_for("dashboard"))
 
 
+# --- إجراءات المعلم: الطلاب والاختبارات ---
+
+@app.route("/teacher/students/add", methods=["POST"])
+def add_students():
+    if session.get("role") != "teacher":
+        return redirect(url_for("portal"))
+    grade = request.form.get("grade", "").strip()
+    class_name = request.form.get("class_name", "").strip()
+    bulk_names = request.form.get("names", "").strip()
+    if not grade or not class_name or not bulk_names:
+        flash("يرجى إدخال الصف والفصل وأسماء الطلاب.")
+        return redirect(url_for("dashboard"))
+
+    names = [line.strip() for line in bulk_names.splitlines() if line.strip()]
+    conn = db.get_db()
+    school_id = session["school_id"]
+    added = 0
+    for nm in names:
+        pin = db.generate_pin(conn, "students", school_id=school_id)
+        conn.execute(
+            "INSERT INTO students (school_id, name, grade, class_name, pin) VALUES (?, ?, ?, ?, ?)",
+            (school_id, nm, grade, class_name, pin),
+        )
+        added += 1
+    conn.commit()
+    conn.close()
+    flash(f"تمت إضافة {added} طالب/طلاب وتوليد رموز الدخول بنجاح.")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/teacher/exam/create", methods=["POST"])
+def create_exam():
+    if session.get("role") != "teacher":
+        return redirect(url_for("portal"))
+    title = request.form.get("title", "").strip()
+    grade = request.form.get("grade", "").strip()
+    class_name = request.form.get("class_name", "").strip()
+    answer_key_raw = request.form.get("answer_key", "").strip()
+    skills_raw = request.form.get("skills_list", "").strip()
+
+    if not title or not grade or not class_name or not answer_key_raw:
+        flash("يرجى تعبئة عنوان الاختبار والصف والفصل ومفتاح الإجابة.")
+        return redirect(url_for("dashboard"))
+
+    # حفظ ملف PDF أو صور الأسئلة
+    saved_urls = []
+    files = request.files.getlist("exam_files")
+    for f in files:
+        if f and f.filename:
+            ext = os.path.splitext(f.filename)[1].lower()
+            if ext in (".pdf", ".png", ".jpg", ".jpeg", ".webp"):
+                fname = f"{uuid.uuid4().hex}{ext}"
+                f.save(os.path.join(UPLOAD_DIR, fname))
+                saved_urls.append(f"/uploads/{fname}")
+
+    # تحويل مفتاح الإجابة (مثال: أ ب ج د أو أ,ب,ج,د أو A B C D)
+    mapping = {"A": "أ", "B": "ب", "C": "ج", "D": "د", "a": "أ", "b": "ب", "c": "ج", "d": "د"}
+    tokens = [t.strip() for t in answer_key_raw.replace(",", " ").replace("\n", " ").split() if t.strip()]
+    skills = [s.strip() for s in skills_raw.replace("،", ",").splitlines() if s.strip()]
+    if len(skills) == 1 and "," in skills[0]:
+        skills = [s.strip() for s in skills[0].split(",") if s.strip()]
+
+    questions = []
+    for i, ans in enumerate(tokens):
+        ans_ar = mapping.get(ans, ans)
+        sk = skills[i] if i < len(skills) else (skills[0] if skills else "مهارة عامة")
+        questions.append({"num": i + 1, "answer": ans_ar, "skill": sk})
+
+    conn = db.get_db()
+    conn.execute(
+        """INSERT INTO exams (school_id, teacher_id, title, grade, class_name, pdf_or_image_url, questions_json, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'published')""",
+        (
+            session["school_id"],
+            session["user_id"],
+            title,
+            grade,
+            class_name,
+            json.dumps(saved_urls, ensure_ascii=False),
+            json.dumps(questions, ensure_ascii=False),
+        ),
+    )
+    conn.commit()
+    conn.close()
+    flash(f"تم إنشاء اختبار التظليل ({title}) بـ {len(questions)} سؤال ونشره للطلاب.")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/exam/<int:exam_id>")
+def take_exam(exam_id):
+    role = session.get("role")
+    if role not in ("student", "teacher"):
+        return redirect(url_for("portal"))
+    conn = db.get_db()
+    exam = conn.execute(
+        "SELECT * FROM exams WHERE id = ? AND school_id = ?",
+        (exam_id, session["school_id"]),
+    ).fetchone()
+    conn.close()
+    if not exam:
+        flash("الاختبار غير موجود.")
+        return redirect(url_for("dashboard"))
+    files = json.loads(exam["pdf_or_image_url"] or "[]")
+    questions = json.loads(exam["questions_json"] or "[]")
+    return render_template("exam_omr.html", exam=exam, files=files, questions=questions, role=role)
+
+
+@app.route("/exam/<int:exam_id>/submit", methods=["POST"])
+def submit_exam(exam_id):
+    if session.get("role") != "student":
+        return redirect(url_for("dashboard"))
+    conn = db.get_db()
+    exam = conn.execute(
+        "SELECT * FROM exams WHERE id = ? AND school_id = ?",
+        (exam_id, session["school_id"]),
+    ).fetchone()
+    if not exam:
+        conn.close()
+        return redirect(url_for("dashboard"))
+
+    questions = json.loads(exam["questions_json"] or "[]")
+    answers = {}
+    score = 0
+    for q in questions:
+        num = str(q["num"])
+        chosen = request.form.get(f"q_{num}", "").strip()
+        answers[num] = chosen
+        if chosen == q["answer"]:
+            score += 1
+
+    conn.execute(
+        "DELETE FROM submissions WHERE exam_id = ? AND student_id = ?",
+        (exam_id, session["student_id"]),
+    )
+    conn.execute(
+        """INSERT INTO submissions (exam_id, student_id, answers_json, score, total_questions)
+           VALUES (?, ?, ?, ?, ?)""",
+        (exam_id, session["student_id"], json.dumps(answers, ensure_ascii=False), score, len(questions)),
+    )
+    conn.commit()
+    conn.close()
+    flash(f"تم تسليم إجابتك بنجاح! درجتك: {score} من {len(questions)}.")
+    return redirect(url_for("dashboard"))
+
+
 if __name__ == "__main__":
     app.run(debug=True)
-
