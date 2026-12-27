@@ -1,11 +1,9 @@
+import json
 import os
 import secrets
 import sqlite3
-
-try:
-    import libsql_client
-except ImportError:
-    libsql_client = None
+import urllib.error
+import urllib.request
 
 DB_PATH = os.environ.get("DATABASE_PATH", "nafes_v2.db")
 TURSO_DATABASE_URL = os.environ.get("TURSO_DATABASE_URL", "").strip()
@@ -24,28 +22,73 @@ class _DictRow(dict):
         return super().__getitem__(key)
 
 
+def _encode_arg(val):
+    if val is None:
+        return {"type": "null"}
+    if isinstance(val, bool):
+        return {"type": "integer", "value": "1" if val else "0"}
+    if isinstance(val, int):
+        return {"type": "integer", "value": str(val)}
+    if isinstance(val, float):
+        return {"type": "float", "value": val}
+    if isinstance(val, bytes):
+        import base64
+        return {"type": "blob", "base64": base64.b64encode(val).decode("ascii")}
+    return {"type": "text", "value": str(val)}
+
+
+def _decode_cell(cell):
+    if not isinstance(cell, dict):
+        return cell
+    ctype = cell.get("type")
+    if ctype == "null":
+        return None
+    if ctype == "integer":
+        return int(cell["value"])
+    if ctype == "float":
+        return float(cell["value"])
+    if ctype == "blob":
+        import base64
+        return base64.b64decode(cell["base64"])
+    return cell.get("value")
+
+
+def _turso_http_url(url: str) -> str:
+    url = url.strip().rstrip("/")
+    if url.startswith("libsql://"):
+        url = "https://" + url[len("libsql://"):]
+    elif url.startswith("wss://"):
+        url = "https://" + url[len("wss://"):]
+    elif url.startswith("ws://"):
+        url = "http://" + url[len("ws://"):]
+    return f"{url}/v2/pipeline"
+
+
 class _TursoCursor:
-    def __init__(self, result_set=None, client=None):
+    def __init__(self, client, result_data=None):
         self._client = client
         self._rows = []
         self.lastrowid = None
         self.rowcount = 0
-        if result_set is not None:
-            cols = list(getattr(result_set, "columns", []))
-            raw_rows = getattr(result_set, "rows", [])
-            self._rows = [_DictRow(cols, r) for r in raw_rows]
-            self.lastrowid = getattr(result_set, "last_insert_rowid", None)
-            self.rowcount = getattr(result_set, "rows_affected", 0)
+        self._index = 0
+        if result_data is not None:
+            self._load_result(result_data)
+
+    def _load_result(self, res):
+        cols = [c.get("name") for c in res.get("cols", [])]
+        raw_rows = res.get("rows", [])
+        self._rows = [
+            _DictRow(cols, [_decode_cell(cell) for cell in r])
+            for r in raw_rows
+        ]
+        lid = res.get("last_insert_rowid")
+        self.lastrowid = int(lid) if lid is not None else None
+        self.rowcount = res.get("affected_row_count", 0)
         self._index = 0
 
     def execute(self, sql, params=()):
-        res = self._client.execute(sql, list(params) if params else [])
-        cols = list(getattr(res, "columns", []))
-        raw_rows = getattr(res, "rows", [])
-        self._rows = [_DictRow(cols, r) for r in raw_rows]
-        self.lastrowid = getattr(res, "last_insert_rowid", None)
-        self.rowcount = getattr(res, "rows_affected", 0)
-        self._index = 0
+        res = self._client._exec(sql, params)
+        self._load_result(res)
         return self
 
     def fetchone(self):
@@ -65,44 +108,67 @@ class _TursoCursor:
 
 
 class _TursoConnection:
-    def __init__(self, client):
-        self._client = client
+    def __init__(self, url, auth_token):
+        self._endpoint = _turso_http_url(url)
+        self._auth_token = auth_token
+
+    def _exec(self, sql, params=()):
+        stmt = {"sql": sql}
+        if params:
+            stmt["args"] = [_encode_arg(p) for p in params]
+
+        payload = json.dumps({
+            "requests": [
+                {"type": "execute", "stmt": stmt},
+                {"type": "close"},
+            ]
+        }).encode("utf-8")
+
+        req = urllib.request.Request(
+            self._endpoint,
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {self._auth_token}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"Turso HTTP {e.code}: {body}") from e
+
+        results = data.get("results", [])
+        if not results:
+            raise RuntimeError(f"Turso empty response: {data}")
+        first = results[0]
+        if first.get("type") == "error":
+            raise RuntimeError(f"Turso SQL error: {first.get('error')}")
+        return first.get("response", {}).get("result", {})
 
     def cursor(self):
-        return _TursoCursor(client=self._client)
+        return _TursoCursor(self)
 
     def execute(self, sql, params=()):
-        res = self._client.execute(sql, list(params) if params else [])
-        return _TursoCursor(result_set=res, client=self._client)
+        res = self._exec(sql, params)
+        return _TursoCursor(self, result_data=res)
 
     def commit(self):
-        # libsql-client يحفظ العمليات تلقائياً في Turso
         pass
 
     def rollback(self):
         pass
 
     def close(self):
-        self._client.close()
-
-
-def _normalize_turso_url(url: str) -> str:
-    """تحويل رابط libsql:// إلى https:// لتوافق أفضل مع libsql-client على Render."""
-    if url.startswith("libsql://"):
-        return "https://" + url[len("libsql://"):]
-    return url
+        pass
 
 
 def get_db():
-    """الاتصال بقاعدة Turso السحابية عبر libsql-client إن كانت متاحة، وإلا بـ SQLite محلياً."""
-    if libsql_client and TURSO_DATABASE_URL and TURSO_AUTH_TOKEN:
-        url = _normalize_turso_url(TURSO_DATABASE_URL)
-        client = libsql_client.create_client_sync(
-            url=url,
-            auth_token=TURSO_AUTH_TOKEN,
-        )
-        client.execute("PRAGMA foreign_keys = ON;")
-        return _TursoConnection(client)
+    """الاتصال بقاعدة Turso السحابية عبر HTTP API الرسمي إن كانت متاحة، وإلا بـ SQLite محلياً."""
+    if TURSO_DATABASE_URL and TURSO_AUTH_TOKEN:
+        return _TursoConnection(TURSO_DATABASE_URL, TURSO_AUTH_TOKEN)
 
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -257,5 +323,5 @@ def get_admin_stats():
 
 if __name__ == "__main__":
     init_db()
-    mode = "Turso" if (libsql_client and TURSO_DATABASE_URL and TURSO_AUTH_TOKEN) else "SQLite"
+    mode = "Turso" if (TURSO_DATABASE_URL and TURSO_AUTH_TOKEN) else "SQLite"
     print(f"OK: {mode} ({DB_PATH})")
