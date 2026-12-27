@@ -377,6 +377,23 @@ def toggle_school(school_id):
     return redirect(url_for("dashboard"))
 
 
+@app.route("/admin/school/<int:school_id>/delete", methods=["POST"])
+def delete_school(school_id):
+    if session.get("role") != "admin":
+        return redirect(url_for("portal"))
+    conn = db.get_db()
+    try:
+        conn.execute("DELETE FROM schools WHERE id = ?", (school_id,))
+        conn.commit()
+        flash("تم حذف المدرسة وجميع بياناتها المرتبطة بنجاح.")
+    except Exception as e:
+        conn.rollback()
+        flash(f"تعذر حذف المدرسة: {e}")
+    finally:
+        conn.close()
+    return redirect(url_for("dashboard"))
+
+
 # --- إجراءات منسق نافس ---
 
 @app.route("/coordinator/user/add", methods=["POST"])
@@ -402,6 +419,26 @@ def add_team_member():
     except Exception as e:
         conn.rollback()
         flash(f"تعذرت إضافة العضو: {e}")
+    finally:
+        conn.close()
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/coordinator/user/<int:user_id>/delete", methods=["POST"])
+def delete_team_member(user_id):
+    if session.get("role") != "coordinator":
+        return redirect(url_for("portal"))
+    conn = db.get_db()
+    try:
+        conn.execute(
+            "DELETE FROM users WHERE id = ? AND school_id = ?",
+            (user_id, session["school_id"]),
+        )
+        conn.commit()
+        flash("تم حذف العضو بنجاح.")
+    except Exception as e:
+        conn.rollback()
+        flash(f"تعذر حذف العضو: {e}")
     finally:
         conn.close()
     return redirect(url_for("dashboard"))
@@ -437,6 +474,26 @@ def add_students():
     except Exception as e:
         conn.rollback()
         flash(f"تعذرت إضافة الطلاب: {e}")
+    finally:
+        conn.close()
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/teacher/student/<int:student_id>/delete", methods=["POST"])
+def delete_student(student_id):
+    if session.get("role") != "teacher":
+        return redirect(url_for("portal"))
+    conn = db.get_db()
+    try:
+        conn.execute(
+            "DELETE FROM students WHERE id = ? AND school_id = ?",
+            (student_id, session["school_id"]),
+        )
+        conn.commit()
+        flash("تم حذف الطالب بنجاح.")
+    except Exception as e:
+        conn.rollback()
+        flash(f"تعذر حذف الطالب: {e}")
     finally:
         conn.close()
     return redirect(url_for("dashboard"))
