@@ -263,18 +263,31 @@ def dashboard():
         ctx["school_name"] = session["school_name"]
         ctx["grade"] = session["grade"]
         ctx["class_name"] = session["class_name"]
-        ctx["exams"] = conn.execute(
+        all_exams = conn.execute(
             """SELECT * FROM exams
                WHERE school_id = ? AND grade = ? AND class_name = ?
                AND status IN ('published', 'approved_by_counselor')
-               ORDER BY id DESC""",
+               ORDER BY id ASC""",
             (school_id, session["grade"], session["class_name"]),
         ).fetchall()
         done_rows = conn.execute(
-            "SELECT exam_id, score, total_questions FROM submissions WHERE student_id = ?",
+            "SELECT exam_id, score, total_questions, submitted_at FROM submissions WHERE student_id = ? ORDER BY submitted_at ASC",
             (session["student_id"],),
         ).fetchall()
-        ctx["done_map"] = {r["exam_id"]: r for r in done_rows}
+        done_map = {r["exam_id"]: r for r in done_rows}
+        ctx["done_map"] = done_map
+        ctx["completed_exams"] = [e for e in all_exams if e["id"] in done_map]
+        ctx["pending_exams"] = [e for e in all_exams if e["id"] not in done_map]
+
+        progress_labels, progress_scores = [], []
+        for e in all_exams:
+            if e["id"] in done_map:
+                sub = done_map[e["id"]]
+                pct = round((sub["score"] / sub["total_questions"]) * 100) if sub["total_questions"] else 0
+                progress_labels.append(e["title"])
+                progress_scores.append(pct)
+        ctx["progress_labels"] = progress_labels
+        ctx["progress_scores"] = progress_scores
 
     conn.close()
     return render_template("dashboard.html", **ctx)
@@ -386,7 +399,6 @@ def create_exam():
         flash("يرجى تعبئة عنوان الاختبار والصف والفصل ومفتاح الإجابة.")
         return redirect(url_for("dashboard"))
 
-    # حفظ ملف PDF أو صور الأسئلة
     saved_urls = []
     files = request.files.getlist("exam_files")
     for f in files:
@@ -397,7 +409,6 @@ def create_exam():
                 f.save(os.path.join(UPLOAD_DIR, fname))
                 saved_urls.append(f"/uploads/{fname}")
 
-    # تحويل مفتاح الإجابة (مثال: أ ب ج د أو أ,ب,ج,د أو A B C D)
     mapping = {"A": "أ", "B": "ب", "C": "ج", "D": "د", "a": "أ", "b": "ب", "c": "ج", "d": "د"}
     tokens = [t.strip() for t in answer_key_raw.replace(",", " ").replace("\n", " ").split() if t.strip()]
     skills = [s.strip() for s in skills_raw.replace("،", ",").splitlines() if s.strip()]
