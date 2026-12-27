@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+<!doctype  html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{{ exam.title }} | ورقة التظليل</title>
+  <title>{{ exam.title }} | منصة بصيرة الذكية</title>
   <style>
     :root { --primary: #0f6b46; --dark: #0a4d32; --light: #e8f5ee; --bg: #f4f7f5; --border: #dce6e0; }
     * { box-sizing: border-box; font-family: "Tajawal", "Segoe UI", system-ui, sans-serif; }
@@ -35,7 +35,7 @@
 </head>
 <body>
   <div class="topbar">
-    <strong>{{ exam.title }} ({{ exam.grade }} - {{ exam.class_name }})</strong>
+    <strong>بَصِيرَة | {{ exam.title }} ({{ exam.grade }} - {{ exam.class_name }})</strong>
     <a href="{{ url_for('dashboard') }}">العودة</a>
   </div>
   <div class="wrap">
