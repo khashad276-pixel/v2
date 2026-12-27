@@ -2,11 +2,83 @@ import os
 import secrets
 import sqlite3
 
+try:
+    import libsql_experimental as libsql
+except ImportError:
+    libsql = None
+
 DB_PATH = os.environ.get("DATABASE_PATH", "nafes_v2.db")
+TURSO_DATABASE_URL = os.environ.get("TURSO_DATABASE_URL", "").strip()
+TURSO_AUTH_TOKEN = os.environ.get("TURSO_AUTH_TOKEN", "").strip()
+
+
+class _DictRow(dict):
+    """صف يعمل كقاموس (row['name']) وكصف مرقّم (row[0]) مثل sqlite3.Row."""
+    def __init__(self, columns, values):
+        super().__init__(zip(columns, values))
+        self._values = tuple(values)
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        return super().__getitem__(key)
+
+
+class _TursoCursor:
+    def __init__(self, cur):
+        self._cur = cur
+
+    def _wrap(self, row):
+        if row is None:
+            return None
+        cols = [d[0] for d in (self._cur.description or [])]
+        return _DictRow(cols, row)
+
+    def execute(self, sql, params=()):
+        self._cur.execute(sql, tuple(params) if params else ())
+        return self
+
+    def fetchone(self):
+        return self._wrap(self._cur.fetchone())
+
+    def fetchall(self):
+        return [self._wrap(r) for r in self._cur.fetchall()]
+
+
+class _TursoConnection:
+    def __init__(self, conn):
+        self._conn = conn
+
+    def cursor(self):
+        return _TursoCursor(self._conn.cursor())
+
+    def execute(self, sql, params=()):
+        cur = self.cursor()
+        cur.execute(sql, params)
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        if hasattr(self._conn, "rollback"):
+            self._conn.rollback()
+
+    def close(self):
+        self._conn.close()
 
 
 def get_db():
-    """إنشاء اتصال بقاعدة البيانات مع إرجاع الصفوف كقواميس."""
+    """الاتصال بقاعدة Turso السحابية إن كانت متاحة، وإلا بـ SQLite محلياً."""
+    if libsql and TURSO_DATABASE_URL and TURSO_AUTH_TOKEN:
+        raw_conn = libsql.connect(
+            DB_PATH,
+            sync_url=TURSO_DATABASE_URL,
+            auth_token=TURSO_AUTH_TOKEN,
+        )
+        raw_conn.execute("PRAGMA foreign_keys = ON;")
+        return _TursoConnection(raw_conn)
+
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
@@ -14,7 +86,7 @@ def get_db():
 
 
 def init_db():
-    """إنشاء الجداول الـ 6 الأساسية لمنصة نافس الذكية."""
+    """إنشاء الجداول الـ 6 الأساسية لمنصة بصيرة."""
     conn = get_db()
     cur = conn.cursor()
 
@@ -120,7 +192,7 @@ def generate_pin(conn, table, school_id=None, length=4):
         else:
             row = conn.execute(
                 f"SELECT 1 FROM {table} WHERE school_id = ? AND pin = ?",
-                (school_id, pin)
+                (school_id, pin),
             ).fetchone()
         if not row:
             return pin
@@ -160,5 +232,5 @@ def get_admin_stats():
 
 if __name__ == "__main__":
     init_db()
-    print(f"OK: {DB_PATH}")
-
+    mode = "Turso" if (libsql and TURSO_DATABASE_URL and TURSO_AUTH_TOKEN) else "SQLite"
+    print(f"OK: {mode} ({DB_PATH})")
