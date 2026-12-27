@@ -3,165 +3,109 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>بصيرة | نرى الأداء بوضوح، ونقود التحسين بذكاء</title>
+  <title>بَصِيرَة | منصة بصيرة الذكية</title>
   <style>
-    :root {
-      --primary: #0f6b46;
-      --primary-dark: #0a4d32;
-      --primary-light: #e8f5ee;
-      --bg: #f4f7f5;
-      --card: #ffffff;
-      --text: #1c2b24;
-      --muted: #5c7066;
-      --border: #dce6e0;
-    }
-    * { box-sizing: border-box; font-family: "Tajawal", "Segoe UI", system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-    header {
-      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      color: #fff; text-align: center; padding: 28px 16px;
-      border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
-    }
-    header h1 { margin: 0 0 6px; font-size: 28px; }
-    header p { margin: 0; opacity: 0.9; font-size: 15px; }
-    main { flex: 1; max-width: 960px; width: 100%; margin: 28px auto; padding: 0 16px; }
-    .flash {
-      background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;
-      padding: 12px 16px; border-radius: 12px; margin-bottom: 18px; text-align: center;
-    }
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;
-    }
+    :root { --primary:#0f6b46; --dark:#0a4d32; --light:#e8f5ee; --bg:#f4f7f5; --card:#fff; --text:#1c2b24; --muted:#5c7066; --border:#dce6e0; }
+    * { box-sizing:border-box; font-family:"Tajawal","Segoe UI",system-ui,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+    .hero { background:var(--dark); color:#fff; text-align:center; padding:32px 16px; border-bottom-left-radius:28px; border-bottom-right-radius:28px; }
+    .hero h1 { margin:0 0 8px; font-size:28px; }
+    .hero p { margin:0; font-size:15px; opacity:0.9; }
+    main { flex:1; max-width:960px; width:100%; margin:24px auto; padding:0 16px; }
+    .flash { background:#fee2e2; color:#991b1b; border:1px solid #fecaca; padding:12px 16px; border-radius:12px; margin-bottom:18px; text-align:center; font-weight:700; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-      padding: 24px 18px; text-align: center; cursor: pointer;
-      transition: transform .15s, box-shadow .15s, border-color .15s;
-      box-shadow: 0 4px 12px rgba(15, 107, 70, 0.06);
+      background:var(--card); border:1px solid var(--border); border-radius:20px; padding:24px 18px;
+      text-align:center; cursor:pointer; transition:transform .15s ease, box-shadow .15s ease;
     }
-    .card:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: 0 8px 20px rgba(15, 107, 70, 0.12); }
-    .icon {
-      width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 16px;
-      background: var(--primary-light); color: var(--primary);
-      display: flex; align-items: center; justify-content: center; font-size: 26px;
-    }
-    .card h3 { margin: 0 0 6px; font-size: 18px; color: var(--primary-dark); }
-    .card p { margin: 0; font-size: 13px; color: var(--muted); }
+    .card:hover { transform:translateY(-3px); box-shadow:0 8px 20px rgba(10,77,50,.08); }
+    .icon { width:64px; height:64px; margin:0 auto 12px; border-radius:18px; background:var(--light); display:flex; align-items:center; justify-content:center; font-size:30px; }
+    .card h2 { margin:0 0 6px; font-size:19px; color:var(--dark); }
+    .card p { margin:0; font-size:13px; color:var(--muted); }
     .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-      align-items: center; justify-content: center; padding: 16px; z-index: 100;
+      display:none; position:fixed; inset:0; background:rgba(0,0,0,.45);
+      align-items:center; justify-content:center; padding:16px; z-index:99;
     }
-    .modal-bg.active { display: flex; }
-    .modal {
-      background: #fff; width: 100%; max-width: 380px; border-radius: 20px;
-      padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,0.18); text-align: center;
-    }
-    .modal h2 { margin: 0 0 6px; color: var(--primary-dark); font-size: 20px; }
-    .modal p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
-    label { display: block; text-align: right; font-size: 13px; margin: 10px 0 4px; font-weight: 600; }
-    input {
-      width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 12px;
-      font-size: 16px; text-align: center; outline: none;
-    }
-    input:focus { border-color: var(--primary); }
-    .btn {
-      width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 12px;
-      background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
-    }
-    .btn:hover { background: var(--primary-dark); }
-    .btn-close {
-      background: transparent; color: var(--muted); border: none; margin-top: 10px; cursor: pointer; font-size: 14px;
-    }
-    footer { text-align: center; padding: 18px; font-size: 13px; color: var(--muted); }
+    .modal { background:#fff; border-radius:20px; padding:24px; max-width:400px; width:100%; position:relative; }
+    .modal h3 { margin:0 0 14px; color:var(--dark); text-align:center; }
+    .modal input { width:100%; padding:12px; border:1px solid var(--border); border-radius:10px; margin-bottom:12px; font-size:15px; text-align:center; }
+    .btn { width:100%; padding:12px; background:var(--primary); color:#fff; border:none; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer; }
+    .close-btn { position:absolute; top:12px; left:14px; background:none; border:none; font-size:22px; cursor:pointer; color:var(--muted); }
+    footer { text-align:center; padding:18px; font-size:13px; color:var(--muted); }
   </style>
 </head>
 <body>
-  <header>
-    <h1>منصة نافس الذكية</h1>
-    <p>نقيس لنتحسن، ونتابع لنتميز — اختر بوابتك للدخول</p>
-  </header>
+  <div class="hero">
+    <h1>منصة بصيرة الذكية</h1>
+    <p>نرى الأداء بوضوح، ونقود التحسين بذكاء — اختر بوابتك للدخول</p>
+  </div>
 
   <main>
     {% with messages = get_flashed_messages() %}
-      {% if messages %}
-        {% for msg in messages %}
-          <div class="flash">{{ msg }}</div>
-        {% endfor %}
-      {% endif %}
+      {% if messages %}{% for msg in messages %}<div class="flash">{{ msg }}</div>{% endfor %}{% endif %}
     {% endwith %}
 
     <div class="grid">
-      <div class="card" onclick="openLogin('admin', 'لوحة مسؤول المنصة', false)">
+      <div class="card" onclick="openLogin('admin', 'مسؤول المنصة', false)">
         <div class="icon">🛡️</div>
-        <h3>مسؤول المنصة</h3>
+        <h2>مسؤول المنصة</h2>
         <p>إنشاء المدارس، فتح وإقفال، الإحصائيات</p>
       </div>
-
-      <div class="card" onclick="openLogin('coordinator', 'لوحة منسق نافس', true)">
+      <div class="card" onclick="openLogin('coordinator', 'منسق نافس', true)">
         <div class="icon">👥</div>
-        <h3>منسق نافس</h3>
+        <h2>منسق نافس</h2>
         <p>تسجيل فريق المدرسة وتوليد الرموز</p>
       </div>
-
-      <div class="card" onclick="openLogin('teacher', 'لوحة المعلم (مدرب نافس)', true)">
-        <div class="icon">🎓</div>
-        <h3>المعلم</h3>
-        <p>الطلاب، إعداد الاختبار، الرصد والاعتماد</p>
-      </div>
-
-      <div class="card" onclick="openLogin('counselor', 'لوحة الموجه الطلابي', true)">
-        <div class="icon">📈</div>
-        <h3>الموجه الطلابي</h3>
-        <p>التحليل، الخطط العلاجية والإثرائية، الخطابات</p>
-      </div>
-
-      <div class="card" onclick="openLogin('principal', 'لوحة مدير المدرسة', true)">
+      <div class="card" onclick="openLogin('principal', 'مدير المدرسة', true)">
         <div class="icon">🏫</div>
-        <h3>مدير المدرسة</h3>
-        <p>متابعة المؤشرات ونسخ ملخص التحاليل</p>
+        <h2>مدير المدرسة</h2>
+        <p>متابعة الأداء والتقارير والاعتماد</p>
       </div>
-
-      <div class="card" onclick="openLogin('student', 'بوابة الطالب', true)">
-        <div class="icon">🧑‍🎓</div>
-        <h3>الطالب</h3>
-        <p>الاختبار الحالي، المكتبة، نتائجي، خطتي</p>
+      <div class="card" onclick="openLogin('counselor', 'الموجه الطلابي', true)">
+        <div class="icon">🤝</div>
+        <h2>الموجه الطلابي</h2>
+        <p>متابعة التحليلات والخطط العلاجية</p>
+      </div>
+      <div class="card" onclick="openLogin('teacher', 'المعلم', true)">
+        <div class="icon">👨‍🏫</div>
+        <h2>المعلم</h2>
+        <p>الطلاب، اختبارات التظليل، والتحليل</p>
+      </div>
+      <div class="card" onclick="openLogin('student', 'الطالب', true)">
+        <div class="icon">🎓</div>
+        <h2>الطالب</h2>
+        <p>الاختبارات المتاحة ومؤشر تحسّن مستواي</p>
       </div>
     </div>
   </main>
 
   <div class="modal-bg" id="loginModal">
     <div class="modal">
-      <h2 id="modalTitle">تسجيل الدخول</h2>
-      <p>أدخل بياناتك للانتقال إلى لوحتك الخاصة</p>
+      <button class="close-btn" onclick="closeLogin()">×</button>
+      <h3 id="modalTitle">تسجيل الدخول</h3>
       <form method="POST" action="{{ url_for('login') }}">
         <input type="hidden" name="role" id="roleInput" />
-        <div id="schoolCodeGroup">
-          <label>كود المدرسة (مثال: SCH-A1B2)</label>
-          <input type="text" name="school_code" id="schoolCodeInput" placeholder="SCH-XXXX" />
-        </div>
-        <label>الرمز السري (PIN)</label>
-        <input type="password" name="pin" required inputmode="numeric" placeholder="••••" />
+        <input type="text" name="school_code" id="schoolCodeInput" placeholder="كود المدرسة (مثال: SCH-XXXX)" />
+        <input type="password" name="pin" placeholder="رمز الدخول السري (PIN)" required />
         <button type="submit" class="btn">دخول</button>
       </form>
-      <button type="button" class="btn-close" onclick="closeLogin()">إلغاء</button>
     </div>
   </div>
 
-  <footer>جميع الحقوق محفوظة © أحمد علي موسى مكتلي</footer>
+  <footer>بَصِيرَة — جميع الحقوق محفوظة © أحمد علي موسى مكتلي</footer>
 
   <script>
     function openLogin(role, title, needSchool) {
       document.getElementById('roleInput').value = role;
-      document.getElementById('modalTitle').textContent = title;
-      const group = document.getElementById('schoolCodeGroup');
-      const input = document.getElementById('schoolCodeInput');
-      group.style.display = needSchool ? 'block' : 'none';
-      input.required = needSchool;
-      document.getElementById('loginModal').classList.add('active');
+      document.getElementById('modalTitle').textContent = 'دخول: ' + title;
+      const sc = document.getElementById('schoolCodeInput');
+      sc.style.display = needSchool ? 'block' : 'none';
+      sc.required = needSchool;
+      document.getElementById('loginModal').style.display = 'flex';
     }
     function closeLogin() {
-      document.getElementById('loginModal').classList.remove('active');
+      document.getElementById('loginModal').style.display = 'none';
     }
   </script>
 </body>
 </html>
-
