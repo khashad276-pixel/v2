@@ -4,59 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{ name }} | منصة نافس الذكية</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root {
-      --primary: #0f6b46;
-      --primary-dark: #0a4d32;
-      --primary-light: #e8f5ee;
-      --bg: #f4f7f5;
-      --card: #ffffff;
-      --text: #1c2b24;
-      --muted: #5c7066;
-      --border: #dce6e0;
-      --danger: #b91c1c;
-    }
-    * { box-sizing: border-box; font-family: "Tajawal", "Segoe UI", system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-    .topbar {
-      background: var(--primary-dark); color: #fff; padding: 14px 20px;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-    }
-    .topbar h1 { margin: 0; font-size: 18px; }
-    .topbar a {
-      background: rgba(255,255,255,0.16); color: #fff; text-decoration: none;
-      padding: 7px 14px; border-radius: 10px; font-size: 13px;
-    }
-    main { flex: 1; max-width: 1020px; width: 100%; margin: 22px auto; padding: 0 16px; }
-    .flash {
-      background: var(--primary-light); color: var(--primary-dark); border: 1px solid #b7dec9;
-      padding: 12px 16px; border-radius: 12px; margin-bottom: 16px;
-    }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; }
-    .stat .num { font-size: 26px; font-weight: 800; color: var(--primary); }
-    .stat .lbl { font-size: 13px; color: var(--muted); }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
-    .panel h2 { margin: 0 0 12px; font-size: 17px; color: var(--primary-dark); }
-    .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    input, select {
-      flex: 1; min-width: 180px; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 14px;
-    }
-    .btn {
-      padding: 10px 18px; border: none; border-radius: 10px; background: var(--primary);
-      color: #fff; font-weight: 700; cursor: pointer; font-size: 14px;
-    }
-    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
-    .btn-danger { background: var(--danger); }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: right; }
-    th { background: var(--primary-light); color: var(--primary-dark); }
-    .badge { padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
-    .badge-on { background: #dcfce7; color: #166534; }
-    .badge-off { background: #fee2e2; color: #991b1b; }
-    footer { text-align: center; padding: 16px; font-size: 13px; color: var(--muted); }
-    @media print { .topbar, .no-print { display: none !important; } body { background: #fff; } .panel { border: none; } }
+    :root { --primary:#0f6b46; --dark:#0a4d32; --light:#e8f5ee; --bg:#f4f7f5; --card:#fff; --text:#1c2b24; --muted:#5c7066; --border:#dce6e0; --danger:#b91c1c; }
+    * { box-sizing:border-box; font-family:"Tajawal","Segoe UI",system-ui,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+    .topbar { background:var(--dark); color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    .topbar h1 { margin:0; font-size:18px; }
+    .topbar a { background:rgba(255,255,255,.16); color:#fff; text-decoration:none; padding:7px 14px; border-radius:10px; font-size:13px; }
+    main { flex:1; max-width:1040px; width:100%; margin:20px auto; padding:0 14px; }
+    .flash { background:var(--light); color:var(--dark); border:1px solid #b7dec9; padding:12px 16px; border-radius:12px; margin-bottom:16px; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:18px; }
+    .stat { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; text-align:center; }
+    .stat .num { font-size:26px; font-weight:800; color:var(--primary); }
+    .stat .lbl { font-size:13px; color:var(--muted); }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:18px; }
+    .panel h2 { margin:0 0 12px; font-size:17px; color:var(--dark); }
+    .form-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px; }
+    input, select, textarea { flex:1; min-width:160px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px; width:100%; }
+    textarea { min-height:80px; }
+    .btn { padding:10px 18px; border:none; border-radius:10px; background:var(--primary); color:#fff; font-weight:700; cursor:pointer; font-size:14px; text-decoration:none; display:inline-block; }
+    .btn-sm { padding:6px 12px; font-size:12px; border-radius:8px; }
+    .btn-danger { background:var(--danger); }
+    .paste-box { border:2px dashed var(--primary); background:var(--light); padding:14px; border-radius:12px; text-align:center; color:var(--dark); margin-bottom:10px; font-size:14px; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+    th, td { padding:9px; border-bottom:1px solid var(--border); text-align:right; }
+    th { background:var(--light); color:var(--dark); }
+    .badge { padding:3px 9px; border-radius:99px; font-size:12px; font-weight:700; display:inline-block; margin:2px; }
+    .badge-on { background:#dcfce7; color:#166534; }
+    .badge-off { background:#fee2e2; color:#991b1b; }
+    footer { text-align:center; padding:16px; font-size:13px; color:var(--muted); }
+    @media print { .topbar, .no-print { display:none !important; } body { background:#fff; } .panel { border:none; } }
   </style>
 </head>
 <body>
@@ -70,23 +48,18 @@
 
   <main>
     {% with messages = get_flashed_messages() %}
-      {% if messages %}
-        {% for msg in messages %}
-          <div class="flash">{{ msg }}</div>
-        {% endfor %}
-      {% endif %}
+      {% if messages %}{% for msg in messages %}<div class="flash">{{ msg }}</div>{% endfor %}{% endif %}
     {% endwith %}
 
-    {# 1. لوحة مسؤول المنصة #}
+    {# 1. مسؤول المنصة #}
     {% if role == 'admin' %}
       <div class="stats">
         <div class="stat"><div class="num">{{ stats.total_schools }}</div><div class="lbl">إجمالي المدارس</div></div>
         <div class="stat"><div class="num">{{ stats.active_schools }}</div><div class="lbl">المدارس المفعّلة</div></div>
-        <div class="stat"><div class="num">{{ stats.inactive_schools }}</div><div class="lbl">المدارس الموقوفة</div></div>
-        <div class="stat"><div class="num">{{ stats.total_teachers }}</div><div class="lbl">إجمالي المعلمين</div></div>
-        <div class="stat"><div class="num">{{ stats.total_students }}</div><div class="lbl">إجمالي الطلاب</div></div>
+        <div class="stat"><div class="num">{{ stats.inactive_schools }}</div><div class="lbl">الموقوفة</div></div>
+        <div class="stat"><div class="num">{{ stats.total_teachers }}</div><div class="lbl">المعلمون</div></div>
+        <div class="stat"><div class="num">{{ stats.total_students }}</div><div class="lbl">الطلاب</div></div>
       </div>
-
       <div class="panel no-print">
         <h2>إنشاء منصة مدرسة جديدة</h2>
         <form method="POST" action="{{ url_for('create_school') }}" class="form-row">
@@ -95,51 +68,37 @@
           <button type="submit" class="btn">+ إنشاء المدرسة</button>
         </form>
       </div>
-
       <div class="panel">
         <h2>قائمة المدارس</h2>
         <table>
-          <thead>
-            <tr><th>المدرسة</th><th>كود المدرسة</th><th>رمز المنسق</th><th>الحالة</th><th class="no-print">إدارة</th></tr>
-          </thead>
+          <thead><tr><th>المدرسة</th><th>الكود</th><th>رمز المنسق</th><th>الحالة</th><th class="no-print">إدارة</th></tr></thead>
           <tbody>
             {% for s in schools %}
             <tr>
-              <td>{{ s.name }}</td>
-              <td><code>{{ s.code }}</code></td>
-              <td><code>{{ s.coordinator_pin }}</code></td>
-              <td>
-                {% if s.is_active %}<span class="badge badge-on">مفعّلة</span>
-                {% else %}<span class="badge badge-off">موقوفة</span>{% endif %}
-              </td>
+              <td>{{ s.name }}</td><td><code>{{ s.code }}</code></td><td><code>{{ s.coordinator_pin }}</code></td>
+              <td>{% if s.is_active %}<span class="badge badge-on">مفعّلة</span>{% else %}<span class="badge badge-off">موقوفة</span>{% endif %}</td>
               <td class="no-print">
                 <form method="POST" action="{{ url_for('toggle_school', school_id=s.id) }}" style="margin:0;">
-                  <button type="submit" class="btn btn-sm {% if s.is_active %}btn-danger{% endif %}">
-                    {% if s.is_active %}إيقاف{% else %}تفعيل{% endif %}
-                  </button>
+                  <button type="submit" class="btn btn-sm {% if s.is_active %}btn-danger{% endif %}">{% if s.is_active %}إيقاف{% else %}تفعيل{% endif %}</button>
                 </form>
               </td>
             </tr>
-            {% else %}
-            <tr><td colspan="5" style="text-align:center; color:#5c7066;">لا توجد مدارس بعد.</td></tr>
-            {% endfor %}
+            {% else %}<tr><td colspan="5" style="text-align:center;">لا توجد مدارس بعد.</td></tr>{% endfor %}
           </tbody>
         </table>
       </div>
 
-    {# 2. لوحة منسق نافس #}
+    {# 2. منسق نافس #}
     {% elif role == 'coordinator' %}
-      <div class="panel">
-        <h2>كود المدرسة الخاص بكم: <code>{{ school_code }}</code></h2>
-      </div>
+      <div class="panel"><h2>كود المدرسة الخاص بكم: <code>{{ school_code }}</code></h2></div>
       <div class="panel no-print">
         <h2>تسجيل فريق نافس</h2>
         <form method="POST" action="{{ url_for('add_team_member') }}" class="form-row">
           <input type="text" name="name" placeholder="اسم الموظف" required />
           <select name="role" required>
             <option value="teacher">معلم (مدرب نافس)</option>
-            <option value="counselor">موجه طلابي (محلل ومتابع)</option>
-            <option value="principal">مدير المدرسة (رئيس الفريق)</option>
+            <option value="counselor">موجه طلابي</option>
+            <option value="principal">مدير المدرسة</option>
           </select>
           <button type="submit" class="btn">+ إضافة وتوليد PIN</button>
         </form>
@@ -150,54 +109,186 @@
           <thead><tr><th>الاسم</th><th>المهمة</th><th>رمز الدخول (PIN)</th></tr></thead>
           <tbody>
             {% for m in team %}
-            <tr>
-              <td>{{ m.name }}</td>
-              <td>
-                {% if m.role == 'teacher' %}معلم (مدرب نافس)
-                {% elif m.role == 'counselor' %}موجه طلابي
-                {% else %}مدير المدرسة{% endif %}
-              </td>
-              <td><code>{{ m.pin }}</code></td>
-            </tr>
-            {% else %}
-            <tr><td colspan="3" style="text-align:center; color:#5c7066;">لم تتم إضافة أعضاء بعد.</td></tr>
-            {% endfor %}
+            <tr><td>{{ m.name }}</td><td>{% if m.role=='teacher' %}معلم{% elif m.role=='counselor' %}موجه طلابي{% else %}مدير المدرسة{% endif %}</td><td><code>{{ m.pin }}</code></td></tr>
+            {% else %}<tr><td colspan="3" style="text-align:center;">لم تتم إضافة أعضاء بعد.</td></tr>{% endfor %}
           </tbody>
         </table>
       </div>
 
-    {# 3. لوحة المعلم / الموجه / المدير #}
+    {# 3. المعلم / الموجه / المدير #}
     {% elif role in ('teacher', 'counselor', 'principal') %}
       <div class="stats">
         <div class="stat"><div class="num">{{ students|length }}</div><div class="lbl">عدد الطلاب</div></div>
         <div class="stat"><div class="num">{{ exams|length }}</div><div class="lbl">عدد الاختبارات</div></div>
-      </div>
-      <div class="panel">
-        <h2>مرحباً بك في وحدة {% if role == 'teacher' %}المعلم{% elif role == 'counselor' %}الموجه الطلابي{% else %}مدير المدرسة{% endif %}</h2>
-        <p style="color:#5c7066; margin:0;">الشاشة معزولة بالكامل لصلاحياتك فقط. جاهزة لإضافة نماذج الطلاب والاختبارات والرسوم البيانية في المرحلة التالية.</p>
+        {% if analysis %}<div class="stat"><div class="num">{{ analysis.avg_pct }}%</div><div class="lbl">متوسط المجموعة</div></div>{% endif %}
       </div>
 
-    {# 4. واجهة الطالب #}
-    {% elif role == 'student' %}
-      <div class="panel">
-        <h2>بيانات الطالب</h2>
-        <p style="margin:0;">الصف: <strong>{{ grade }}</strong> — الفصل: <strong>{{ class_name }}</strong></p>
+      {% if role == 'teacher' %}
+      <div class="panel no-print">
+        <h2>1. إضافة الطلاب (طالب أو قائمة دفعة واحدة)</h2>
+        <form method="POST" action="{{ url_for('add_students') }}">
+          <div class="form-row">
+            <input type="text" name="grade" placeholder="الصف (مثال: السادس)" required />
+            <input type="text" name="class_name" placeholder="الفصل (مثال: ١ أو أ)" required />
+          </div>
+          <textarea name="names" placeholder="اكتب كل اسم طالب في سطر مستقل..." required></textarea>
+          <button type="submit" class="btn" style="margin-top:8px;">+ إضافة الطلاب وتوليد PIN</button>
+        </form>
       </div>
+
+      <div class="panel no-print">
+        <h2>2. إنشاء اختبار تظليل (لصق صورة أو رفع PDF)</h2>
+        <form method="POST" action="{{ url_for('create_exam') }}" enctype="multipart/form-data">
+          <div class="form-row">
+            <input type="text" name="title" placeholder="عنوان الاختبار" required />
+            <input type="text" name="grade" placeholder="الصف" required />
+            <input type="text" name="class_name" placeholder="الفصل" required />
+          </div>
+          <div class="paste-box" id="pasteZone" tabindex="0">
+            اضغط هنا ثم الصق صورة من الحافظة (Ctrl+V) أو اختر ملفات PDF / صور بالأسفل
+            <div id="pastedCount" style="font-weight:700; margin-top:4px;"></div>
+          </div>
+          <input type="file" id="examFiles" name="exam_files" accept=".pdf,image/*" multiple style="margin-bottom:10px;" />
+          <textarea name="answer_key" placeholder="مفتاح الإجابة بترتيب الأسئلة مفصول بمسافة (مثال: أ ب ج د أ ج)" required></textarea>
+          <textarea name="skills_list" placeholder="المهارات بالترتيب كل مهارة في سطر أو مفصولة بفاصلة (مثال: القيمة المنزلية, الكسور, القياس)" style="margin-top:8px;"></textarea>
+          <button type="submit" class="btn" style="margin-top:10px;">إنشاء ونشر اختبار التظليل</button>
+        </form>
+      </div>
+      {% endif %}
+
+      <div class="panel">
+        <h2>قائمة الاختبارات</h2>
+        <table>
+          <thead><tr><th>الاختبار</th><th>الصف/الفصل</th><th class="no-print">الإجراء</th></tr></thead>
+          <tbody>
+            {% for e in exams %}
+            <tr>
+              <td>{{ e.title }}</td>
+              <td>{{ e.grade }} - {{ e.class_name }}</td>
+              <td class="no-print">
+                <a class="btn btn-sm" href="{{ url_for('take_exam', exam_id=e.id) }}">معاينة التظليل</a>
+                <a class="btn btn-sm" style="background:#0a4d32;" href="{{ url_for('dashboard', exam_id=e.id) }}">عرض التحليل</a>
+              </td>
+            </tr>
+            {% else %}<tr><td colspan="3" style="text-align:center;">لا توجد اختبارات بعد.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if analysis %}
+      <div class="panel">
+        <h2>تحليل مجموعة الطلاب — {{ analysis.exam.title }} ({{ analysis.submissions_count }} مشارك)</h2>
+        <div style="margin-bottom:12px;">
+          <strong>نقاط القوة للمجموعة:</strong>
+          {% for s in analysis.group_strengths %}<span class="badge badge-on">{{ s }}</span>{% else %}<span style="color:#5c7066;">لا توجد بيانات كافية بعد.</span>{% endfor %}
+        </div>
+        <div style="margin-bottom:12px;">
+          <strong>نقاط الضعف للمجموعة:</strong>
+          {% for w in analysis.group_weaknesses %}<span class="badge badge-off">{{ w }}</span>{% else %}<span style="color:#5c7066;">لا توجد مهارات دون 60%.</span>{% endfor %}
+        </div>
+        {% if analysis.group_skills %}
+          <canvas id="skillsChart" style="max-height:240px;"></canvas>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <h2>التحليل الفردي لكل طالب</h2>
+        <table>
+          <thead><tr><th>الطالب</th><th>الدرجة</th><th>النسبة</th><th>نقاط القوة</th><th>نقاط الضعف</th></tr></thead>
+          <tbody>
+            {% for r in analysis.student_reports %}
+            <tr>
+              <td>{{ r.name }}</td>
+              <td>{{ r.score }} / {{ r.total }}</td>
+              <td><strong>{{ r.pct }}%</strong></td>
+              <td>{% for s in r.strengths %}<span class="badge badge-on">{{ s }}</span>{% else %}—{% endfor %}</td>
+              <td>{% for w in r.weaknesses %}<span class="badge badge-off">{{ w }}</span>{% else %}—{% endfor %}</td>
+            </tr>
+            {% else %}<tr><td colspan="5" style="text-align:center;">لم يقم أي طالب بتسليم الإجابة بعد.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      <div class="panel">
+        <h2>قائمة الطلاب ورموز الدخول (PIN)</h2>
+        <table>
+          <thead><tr><th>اسم الطالب</th><th>الصف/الفصل</th><th>رمز الدخول (PIN)</th></tr></thead>
+          <tbody>
+            {% for st in students %}
+            <tr><td>{{ st.name }}</td><td>{{ st.grade }} - {{ st.class_name }}</td><td><code>{{ st.pin }}</code></td></tr>
+            {% else %}<tr><td colspan="3" style="text-align:center;">لا يوجد طلاب مسجلون بعد.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {# 4. الطالب #}
+    {% elif role == 'student' %}
+      <div class="panel"><h2>بيانات الطالب</h2><p style="margin:0;">الصف: <strong>{{ grade }}</strong> — الفصل: <strong>{{ class_name }}</strong></p></div>
       <div class="panel">
         <h2>الاختبارات المتاحة لك</h2>
         {% for e in exams %}
-          <p>• {{ e.title }}</p>
-        {% else %}
-          <p style="color:#5c7066; margin:0;">لا توجد اختبارات مفعّلة لفصلك حالياً.</p>
-        {% endfor %}
-      </div>
-      <div class="panel">
-        <a class="btn" href="https://schools.madrasati.sa" target="_blank" style="text-decoration:none; display:inline-block;">الانتقال إلى منصة مدرستي</a>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
+            <span>{{ e.title }}</span>
+            {% if e.id in done_map %}
+              <span class="badge badge-on">تم التسليم: {{ done_map[e.id].score|int }}/{{ done_map[e.id].total_questions }}</span>
+            {% else %}
+              <a class="btn btn-sm" href="{{ url_for('take_exam', exam_id=e.id) }}">بدء التظليل</a>
+            {% endif %}
+          </div>
+        {% else %}<p style="color:#5c7066; margin:0;">لا توجد اختبارات مفعّلة لفصلك حالياً.</p>{% endfor %}
       </div>
     {% endif %}
   </main>
 
   <footer>جميع الحقوق محفوظة © أحمد علي موسى مكتلي</footer>
+
+  <script>
+    // دعم لصق الصورة مباشرة في حقل الملفات
+    const pasteZone = document.getElementById('pasteZone');
+    const fileInput = document.getElementById('examFiles');
+    const pastedCount = document.getElementById('pastedCount');
+    if (pasteZone && fileInput) {
+      document.addEventListener('paste', (e) => {
+        const items = e.clipboardData?.items || [];
+        const dt = new DataTransfer();
+        for (const f of fileInput.files) dt.items.add(f);
+        let added = 0;
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            const blob = item.getAsFile();
+            if (blob) {
+              dt.items.add(new File([blob], `pasted_${Date.now()}_${added}.png`, { type: blob.type }));
+              added++;
+            }
+          }
+        }
+        if (added > 0) {
+          fileInput.files = dt.files;
+          pastedCount.textContent = `تم إرفاق ${fileInput.files.length} ملف/صورة بنجاح`;
+        }
+      });
+    }
+
+    // رسم بياني لمهارات المجموعة
+    {% if analysis and analysis.group_skills %}
+    const ctx = document.getElementById('skillsChart');
+    if (ctx) {
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: {{ analysis.group_skills | map(attribute='skill') | list | tojson }},
+          datasets: [{
+            label: 'نسبة إتقان المجموعة %',
+            data: {{ analysis.group_skills | map(attribute='pct') | list | tojson }},
+            backgroundColor: '#0f6b46',
+            borderRadius: 6
+          }]
+        },
+        options: { scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+    }
+    {% endif %}
+  </script>
 </body>
 </html>
-
