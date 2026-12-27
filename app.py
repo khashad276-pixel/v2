@@ -8,13 +8,13 @@ from flask import (
 )
 import db
 
-app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "nafes-v2-secret-key-change-me")
+app = flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "baseera-secret-key-change-me")
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "1234")
 
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
-app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50MB max
+app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50MB
 
 db.init_db()
 
@@ -27,9 +27,7 @@ def normalize_digits(text):
     """تحويل الأرقام العربية (٠-٩) إلى إنجليزية (0-9) وإزالة المسافات."""
     if not text:
         return ""
-    ar = "٠١٢٣٤٥٦٧٨٩"
-    en = "0123456789"
-    trans = str.maketrans(ar, en)
+    trans = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
     return str(text).strip().translate(trans)
 
 
@@ -41,27 +39,13 @@ def make_unique_school_code(conn):
     return "SCH-" + secrets.token_hex(3).upper()
 
 
-def make_student_pin(conn, school_id, length=4):
+def make_unique_pin(conn, table, school_id, length=4):
     for _ in range(200):
         pin = "".join(str(secrets.randbelow(10)) for _ in range(length))
         if pin.startswith("0"):
             continue
         row = conn.execute(
-            "SELECT 1 FROM students WHERE school_id = ? AND pin = ?",
-            (school_id, pin),
-        ).fetchone()
-        if not row:
-            return pin
-    return str(10000 + secrets.randbelow(89999))
-
-
-def make_user_pin(conn, school_id, length=4):
-    for _ in range(200):
-        pin = "".join(str(secrets.randbelow(10)) for _ in range(length))
-        if pin.startswith("0"):
-            continue
-        row = conn.execute(
-            "SELECT 1 FROM users WHERE school_id = ? AND pin = ?",
+            f"SELECT 1 FROM {table} WHERE school_id = ? AND pin = ?",
             (school_id, pin),
         ).fetchone()
         if not row:
@@ -239,8 +223,7 @@ def analyze_exam(conn, exam_row):
             "weaknesses": weaknesses,
         })
 
-    group_skills = []
-    group_strengths, group_weaknesses = [], []
+    group_skills, group_strengths, group_weaknesses = [], [], []
     for sk, v in skill_totals.items():
         pct = round((v["ok"] / v["all"]) * 100) if v["all"] else 0
         group_skills.append({"skill": sk, "pct": pct})
@@ -298,11 +281,7 @@ def dashboard():
         ctx["exams"] = exams
 
         selected_id = request.args.get("exam_id", type=int)
-        selected_exam = None
-        if selected_id:
-            selected_exam = next((e for e in exams if e["id"] == selected_id), None)
-        elif exams:
-            selected_exam = exams[0]
+        selected_exam = next((e for e in exams if e["id"] == selected_id), None) if selected_id else (exams[0] if exams else None)
         ctx["analysis"] = analyze_exam(conn, selected_exam) if selected_exam else None
 
     elif role == "student":
@@ -339,6 +318,8 @@ def dashboard():
     conn.close()
     return render_template("dashboard.html", **ctx)
 
+
+# --- مسؤول المنصة ---
 
 @app.route("/admin/school/create", methods=["POST"])
 def create_school():
@@ -399,6 +380,8 @@ def delete_school(school_id):
     return redirect(url_for("dashboard"))
 
 
+# --- منسق نافس ---
+
 @app.route("/coordinator/user/add", methods=["POST"])
 def add_team_member():
     if session.get("role") != "coordinator":
@@ -411,7 +394,7 @@ def add_team_member():
     conn = db.get_db()
     try:
         school_id = session["school_id"]
-        pin = make_user_pin(conn, school_id)
+        pin = make_unique_pin(conn, "users", school_id)
         token = secrets.token_urlsafe(8)[:8]
         conn.execute(
             "INSERT INTO users (school_id, name, role, pin, access_token) VALUES (?, ?, ?, ?, ?)",
@@ -447,6 +430,8 @@ def delete_team_member(user_id):
     return redirect(url_for("dashboard"))
 
 
+# --- المعلم: الطلاب والاختبارات ---
+
 @app.route("/teacher/students/add", methods=["POST"])
 def add_students():
     if session.get("role") != "teacher":
@@ -464,7 +449,7 @@ def add_students():
         school_id = session["school_id"]
         added = 0
         for nm in names:
-            pin = make_student_pin(conn, school_id)
+            pin = make_unique_pin(conn, "students", school_id)
             conn.execute(
                 "INSERT INTO students (school_id, name, grade, class_name, pin) VALUES (?, ?, ?, ?, ?)",
                 (school_id, nm, grade, class_name, pin),
@@ -515,8 +500,7 @@ def create_exam():
         return redirect(url_for("dashboard"))
 
     saved_urls = []
-    files = request.files.getlist("exam_files")
-    for f in files:
+    for f in request.files.getlist("exam_files"):
         if f and f.filename:
             ext = os.path.splitext(f.filename)[1].lower()
             if ext in (".pdf", ".png", ".jpg", ".jpeg", ".webp"):
