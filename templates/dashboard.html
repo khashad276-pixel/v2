@@ -1,1 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ name }} | منصة نافس الذكية</title>
+  <style>
+    :root {
+      --primary: #0f6b46;
+      --primary-dark: #0a4d32;
+      --primary-light: #e8f5ee;
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #1c2b24;
+      --muted: #5c7066;
+      --border: #dce6e0;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: "Tajawal", "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar {
+      background: var(--primary-dark); color: #fff; padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .topbar h1 { margin: 0; font-size: 18px; }
+    .topbar a {
+      background: rgba(255,255,255,0.16); color: #fff; text-decoration: none;
+      padding: 7px 14px; border-radius: 10px; font-size: 13px;
+    }
+    main { flex: 1; max-width: 1020px; width: 100%; margin: 22px auto; padding: 0 16px; }
+    .flash {
+      background: var(--primary-light); color: var(--primary-dark); border: 1px solid #b7dec9;
+      padding: 12px 16px; border-radius: 12px; margin-bottom: 16px;
+    }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; }
+    .stat .num { font-size: 26px; font-weight: 800; color: var(--primary); }
+    .stat .lbl { font-size: 13px; color: var(--muted); }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+    .panel h2 { margin: 0 0 12px; font-size: 17px; color: var(--primary-dark); }
+    .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select {
+      flex: 1; min-width: 180px; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 14px;
+    }
+    .btn {
+      padding: 10px 18px; border: none; border-radius: 10px; background: var(--primary);
+      color: #fff; font-weight: 700; cursor: pointer; font-size: 14px;
+    }
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+    .btn-danger { background: var(--danger); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: right; }
+    th { background: var(--primary-light); color: var(--primary-dark); }
+    .badge { padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+    .badge-on { background: #dcfce7; color: #166534; }
+    .badge-off { background: #fee2e2; color: #991b1b; }
+    footer { text-align: center; padding: 16px; font-size: 13px; color: var(--muted); }
+    @media print { .topbar, .no-print { display: none !important; } body { background: #fff; } .panel { border: none; } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>أهلاً بك، {{ name }}{% if school_name %} — {{ school_name }}{% endif %}</h1>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn btn-sm no-print" onclick="window.print()">طباعة / PDF</button>
+      <a href="{{ url_for('logout') }}">تسجيل الخروج</a>
+    </div>
+  </div>
+
+  <main>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="flash">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {# 1. لوحة مسؤول المنصة #}
+    {% if role == 'admin' %}
+      <div class="stats">
+        <div class="stat"><div class="num">{{ stats.total_schools }}</div><div class="lbl">إجمالي المدارس</div></div>
+        <div class="stat"><div class="num">{{ stats.active_schools }}</div><div class="lbl">المدارس المفعّلة</div></div>
+        <div class="stat"><div class="num">{{ stats.inactive_schools }}</div><div class="lbl">المدارس الموقوفة</div></div>
+        <div class="stat"><div class="num">{{ stats.total_teachers }}</div><div class="lbl">إجمالي المعلمين</div></div>
+        <div class="stat"><div class="num">{{ stats.total_students }}</div><div class="lbl">إجمالي الطلاب</div></div>
+      </div>
+
+      <div class="panel no-print">
+        <h2>إنشاء منصة مدرسة جديدة</h2>
+        <form method="POST" action="{{ url_for('create_school') }}" class="form-row">
+          <input type="text" name="name" placeholder="اسم المدرسة" required />
+          <input type="text" name="coordinator_pin" placeholder="الرقم السري لمنسق نافس" required />
+          <button type="submit" class="btn">+ إنشاء المدرسة</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>قائمة المدارس</h2>
+        <table>
+          <thead>
+            <tr><th>المدرسة</th><th>كود المدرسة</th><th>رمز المنسق</th><th>الحالة</th><th class="no-print">إدارة</th></tr>
+          </thead>
+          <tbody>
+            {% for s in schools %}
+            <tr>
+              <td>{{ s.name }}</td>
+              <td><code>{{ s.code }}</code></td>
+              <td><code>{{ s.coordinator_pin }}</code></td>
+              <td>
+                {% if s.is_active %}<span class="badge badge-on">مفعّلة</span>
+                {% else %}<span class="badge badge-off">موقوفة</span>{% endif %}
+              </td>
+              <td class="no-print">
+                <form method="POST" action="{{ url_for('toggle_school', school_id=s.id) }}" style="margin:0;">
+                  <button type="submit" class="btn btn-sm {% if s.is_active %}btn-danger{% endif %}">
+                    {% if s.is_active %}إيقاف{% else %}تفعيل{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align:center; color:#5c7066;">لا توجد مدارس بعد.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {# 2. لوحة منسق نافس #}
+    {% elif role == 'coordinator' %}
+      <div class="panel">
+        <h2>كود المدرسة الخاص بكم: <code>{{ school_code }}</code></h2>
+      </div>
+      <div class="panel no-print">
+        <h2>تسجيل فريق نافس</h2>
+        <form method="POST" action="{{ url_for('add_team_member') }}" class="form-row">
+          <input type="text" name="name" placeholder="اسم الموظف" required />
+          <select name="role" required>
+            <option value="teacher">معلم (مدرب نافس)</option>
+            <option value="counselor">موجه طلابي (محلل ومتابع)</option>
+            <option value="principal">مدير المدرسة (رئيس الفريق)</option>
+          </select>
+          <button type="submit" class="btn">+ إضافة وتوليد PIN</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>أعضاء الفريق</h2>
+        <table>
+          <thead><tr><th>الاسم</th><th>المهمة</th><th>رمز الدخول (PIN)</th></tr></thead>
+          <tbody>
+            {% for m in team %}
+            <tr>
+              <td>{{ m.name }}</td>
+              <td>
+                {% if m.role == 'teacher' %}معلم (مدرب نافس)
+                {% elif m.role == 'counselor' %}موجه طلابي
+                {% else %}مدير المدرسة{% endif %}
+              </td>
+              <td><code>{{ m.pin }}</code></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" style="text-align:center; color:#5c7066;">لم تتم إضافة أعضاء بعد.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {# 3. لوحة المعلم / الموجه / المدير #}
+    {% elif role in ('teacher', 'counselor', 'principal') %}
+      <div class="stats">
+        <div class="stat"><div class="num">{{ students|length }}</div><div class="lbl">عدد الطلاب</div></div>
+        <div class="stat"><div class="num">{{ exams|length }}</div><div class="lbl">عدد الاختبارات</div></div>
+      </div>
+      <div class="panel">
+        <h2>مرحباً بك في وحدة {% if role == 'teacher' %}المعلم{% elif role == 'counselor' %}الموجه الطلابي{% else %}مدير المدرسة{% endif %}</h2>
+        <p style="color:#5c7066; margin:0;">الشاشة معزولة بالكامل لصلاحياتك فقط. جاهزة لإضافة نماذج الطلاب والاختبارات والرسوم البيانية في المرحلة التالية.</p>
+      </div>
+
+    {# 4. واجهة الطالب #}
+    {% elif role == 'student' %}
+      <div class="panel">
+        <h2>بيانات الطالب</h2>
+        <p style="margin:0;">الصف: <strong>{{ grade }}</strong> — الفصل: <strong>{{ class_name }}</strong></p>
+      </div>
+      <div class="panel">
+        <h2>الاختبارات المتاحة لك</h2>
+        {% for e in exams %}
+          <p>• {{ e.title }}</p>
+        {% else %}
+          <p style="color:#5c7066; margin:0;">لا توجد اختبارات مفعّلة لفصلك حالياً.</p>
+        {% endfor %}
+      </div>
+      <div class="panel">
+        <a class="btn" href="https://schools.madrasati.sa" target="_blank" style="text-decoration:none; display:inline-block;">الانتقال إلى منصة مدرستي</a>
+      </div>
+    {% endif %}
+  </main>
+
+  <footer>جميع الحقوق محفوظة © أحمد علي موسى مكتلي</footer>
+</body>
+</html>
 
