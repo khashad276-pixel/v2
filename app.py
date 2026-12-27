@@ -8,7 +8,7 @@ from flask import (
 )
 import db
 
-app = flask(__name__)
+app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "baseera-secret-key-change-me")
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "1234")
 
