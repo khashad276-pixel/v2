@@ -177,7 +177,7 @@ def get_db():
 
 
 def init_db():
-    """إنشاء الجداول الـ 6 الأساسية لمنصة بصيرة."""
+    """إنشاء الجداول الـ 6 الأساسية لمنصة بصيرة وترقية الأعمدة الناقصة."""
     conn = get_db()
     cur = conn.cursor()
 
@@ -267,6 +267,17 @@ def init_db():
             FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
         )
     """)
+
+    # إضافة الأعمدة الناقصة تلقائياً إذا كان الجدول موجوداً مسبقاً في Turso
+    for alter_sql in (
+        "ALTER TABLE schools ADD COLUMN is_active INTEGER DEFAULT 1",
+        "ALTER TABLE schools ADD COLUMN coordinator_pin TEXT",
+        "ALTER TABLE schools ADD COLUMN code TEXT",
+    ):
+        try:
+            cur.execute(alter_sql)
+        except Exception:
+            pass
 
     conn.commit()
     conn.close()
