@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ exam.title }} | ورقة التظليل</title>
+  <style>
+    :root { --primary: #0f6b46; --dark: #0a4d32; --light: #e8f5ee; --bg: #f4f7f5; --border: #dce6e0; }
+    * { box-sizing: border-box; font-family: "Tajawal", "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: #1c2b24; }
+    .topbar { background: var(--dark); color: #fff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .topbar a { color: #fff; text-decoration: none; background: rgba(255,255,255,.16); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+    .wrap { max-width: 980px; margin: 16px auto; padding: 0 12px 30px; }
+    .paper { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 16px; }
+    .paper img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 10px; }
+    .paper iframe { width: 100%; height: 500px; border: 1px solid var(--border); border-radius: 10px; }
+    .omr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .q-row {
+      display: flex; align-items: center; justify-content: space-between;
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #fff;
+    }
+    .q-num { font-weight: 800; color: var(--dark); min-width: 28px; }
+    .bubbles { display: flex; gap: 8px; }
+    .bubbles label {
+      width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--primary);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; font-size: 14px;
+    }
+    .bubbles input { display: none; }
+    .bubbles input:checked + span {
+      background: var(--primary); color: #fff; width: 100%; height: 100%;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    }
+    .btn { width: 100%; margin-top: 18px; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <strong>{{ exam.title }} ({{ exam.grade }} - {{ exam.class_name }})</strong>
+    <a href="{{ url_for('dashboard') }}">العودة</a>
+  </div>
+  <div class="wrap">
+    {% if files %}
+      <div class="paper">
+        {% for f in files %}
+          {% if f.lower().endswith('.pdf') %}
+            <iframe src="{{ f }}"></iframe>
+            <p style="text-align:center; margin:6px 0 0;"><a href="{{ f }}" target="_blank">فتح ملف PDF في نافذة مستقلة</a></p>
+          {% else %}
+            <img src="{{ f }}" alt="ورقة الأسئلة" />
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="paper">
+      <h3 style="margin:0 0 12px; color:#0a4d32;">ورقة الإجابة (ظلّل الدائرة الصحيحة لكل سؤال)</h3>
+      <form method="POST" action="{{ url_for('submit_exam', exam_id=exam.id) }}">
+        <div class="omr-grid">
+          {% for q in questions %}
+            <div class="q-row">
+              <span class="q-num">{{ q.num }}</span>
+              <div class="bubbles">
+                {% for opt in ['أ', 'ب', 'ج', 'د'] %}
+                  <label>
+                    <input type="radio" name="q_{{ q.num }}" value="{{ opt }}" required />
+                    <span>{{ opt }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        {% if role == 'student' %}
+          <button type="submit" class="btn">اعتماد وتسليم الإجابة</button>
+        {% else %}
+          <p style="text-align:center; color:#5c7066; margin-top:14px;">معاينة المعلم لورقة التظليل.</p>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+</body>
+</html>
