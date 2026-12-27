@@ -14,7 +14,7 @@ ADMIN_PIN = os.environ.get("ADMIN_PIN", "1234")
 
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
-app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024  # 20MB max
+app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50MB max
 
 db.init_db()
 
