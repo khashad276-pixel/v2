@@ -157,7 +157,7 @@
       {% endif %}
 
       <div class="panel">
-        <h2>قائمة الاختبارات</h2>
+        <h2>مكتبة الاختبارات والتحليلات السابقة</h2>
         <table>
           <thead><tr><th>الاختبار</th><th>الصف/الفصل</th><th class="no-print">الإجراء</th></tr></thead>
           <tbody>
@@ -166,7 +166,9 @@
               <td>{{ e.title }}</td>
               <td>{{ e.grade }} - {{ e.class_name }}</td>
               <td class="no-print">
-                <a class="btn btn-sm" href="{{ url_for('take_exam', exam_id=e.id) }}">معاينة التظليل</a>
+                {% if role == 'teacher' %}
+                  <a class="btn btn-sm" href="{{ url_for('take_exam', exam_id=e.id) }}">معاينة التظليل</a>
+                {% endif %}
                 <a class="btn btn-sm" style="background:#0a4d32;" href="{{ url_for('dashboard', exam_id=e.id) }}">عرض التحليل</a>
               </td>
             </tr>
@@ -224,19 +226,45 @@
 
     {# 4. الطالب #}
     {% elif role == 'student' %}
-      <div class="panel"><h2>بيانات الطالب</h2><p style="margin:0;">الصف: <strong>{{ grade }}</strong> — الفصل: <strong>{{ class_name }}</strong></p></div>
+      <div class="stats">
+        <div class="stat"><div class="num">{{ completed_exams|length }}</div><div class="lbl">اختبارات منجزة</div></div>
+        <div class="stat"><div class="num">{{ pending_exams|length }}</div><div class="lbl">اختبارات لم تُنجز</div></div>
+      </div>
+
+      {% if progress_scores %}
       <div class="panel">
-        <h2>الاختبارات المتاحة لك</h2>
-        {% for e in exams %}
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
+        <h2>مؤشر تحسّن مستواي (رسم بياني خطي)</h2>
+        <canvas id="studentProgressChart" style="max-height:240px;"></canvas>
+      </div>
+      {% endif %}
+
+      <div class="panel">
+        <h2>اختبارات لم تُنجز بعد</h2>
+        {% for e in pending_exams %}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
             <span>{{ e.title }}</span>
-            {% if e.id in done_map %}
-              <span class="badge badge-on">تم التسليم: {{ done_map[e.id].score|int }}/{{ done_map[e.id].total_questions }}</span>
-            {% else %}
-              <a class="btn btn-sm" href="{{ url_for('take_exam', exam_id=e.id) }}">بدء التظليل</a>
-            {% endif %}
+            <a class="btn btn-sm" href="{{ url_for('take_exam', exam_id=e.id) }}">بدء التظليل</a>
           </div>
-        {% else %}<p style="color:#5c7066; margin:0;">لا توجد اختبارات مفعّلة لفصلك حالياً.</p>{% endfor %}
+        {% else %}
+          <p style="color:#5c7066; margin:0;">ممتاز! أنجزت جميع الاختبارات المتاحة لك.</p>
+        {% endfor %}
+      </div>
+
+      <div class="panel">
+        <h2>مكتبة اختباراتي المنجزة</h2>
+        {% for e in completed_exams %}
+          {% set sub = done_map[e.id] %}
+          {% set pct = ((sub.score / sub.total_questions) * 100)|round|int if sub.total_questions else 0 %}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
+            <div>
+              <strong>{{ e.title }}</strong><br />
+              <small style="color:#5c7066;">الدرجة: {{ sub.score|int }} / {{ sub.total_questions }}</small>
+            </div>
+            <span class="badge {% if pct >= 75 %}badge-on{% else %}badge-off{% endif %}">{{ pct }}%</span>
+          </div>
+        {% else %}
+          <p style="color:#5c7066; margin:0;">لم تنجز أي اختبار بعد.</p>
+        {% endfor %}
       </div>
     {% endif %}
   </main>
@@ -244,7 +272,6 @@
   <footer>جميع الحقوق محفوظة © أحمد علي موسى مكتلي</footer>
 
   <script>
-    // دعم لصق الصورة مباشرة في حقل الملفات
     const pasteZone = document.getElementById('pasteZone');
     const fileInput = document.getElementById('examFiles');
     const pastedCount = document.getElementById('pastedCount');
@@ -270,7 +297,6 @@
       });
     }
 
-    // رسم بياني لمهارات المجموعة
     {% if analysis and analysis.group_skills %}
     const ctx = document.getElementById('skillsChart');
     if (ctx) {
@@ -283,6 +309,29 @@
             data: {{ analysis.group_skills | map(attribute='pct') | list | tojson }},
             backgroundColor: '#0f6b46',
             borderRadius: 6
+          }]
+        },
+        options: { scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+    }
+    {% endif %}
+
+    {% if role == 'student' and progress_scores %}
+    const stCtx = document.getElementById('studentProgressChart');
+    if (stCtx) {
+      new Chart(stCtx, {
+        type: 'line',
+        data: {
+          labels: {{ progress_labels | tojson }},
+          datasets: [{
+            label: 'نسبة درجتي %',
+            data: {{ progress_scores | tojson }},
+            borderColor: '#0f6b46',
+            backgroundColor: 'rgba(15, 107, 70, 0.12)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 5,
+            pointBackgroundColor: '#0a4d32'
           }]
         },
         options: { scales: { y: { beginAtZero: true, max: 100 } } }
