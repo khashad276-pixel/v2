@@ -127,7 +127,7 @@
       <div class="pie-center-wrap">
         <canvas id="pieChart"></canvas>
         <div class="pie-center-label">
-          <span class="num" id="masteryPercent">60%</span>
+          <span class="num" id="masteryPercent">0%</span>
           <span class="lbl">نسبة الإتقان</span>
         </div>
       </div>
@@ -140,14 +140,14 @@
   Chart.defaults.font.family = "'Tajawal', sans-serif";
   Chart.defaults.color = '#475569';
 
-  // البيانات (يمكن ربطها بمتغيرات Flask لاحقاً)
-  const lineLabels = ['الاختبار 1', 'الاختبار 2', 'الاختبار 3', 'الاختبار 4'];
-  const lineData = [62, 70, 78, 86];
+  // ربط البيانات مباشرة بمتغيرات Flask (مع بيانات تجريبية كاحتياط إذا لا توجد اختبارات بعد)
+  const lineLabels = {{ (line_labels if line_labels else ['الاختبار 1', 'الاختبار 2', 'الاختبار 3', 'الاختبار 4']) | tojson }};
+  const lineData = {{ (line_data if line_data else [62, 70, 78, 86]) | tojson }};
 
-  const barLabels = ['فصل أ', 'فصل ب', 'فصل ج', 'فصل د'];
-  const barData = [88, 74, 91, 65];
+  const barLabels = {{ (bar_labels if bar_labels else ['فصل أ', 'فصل ب', 'فصل ج', 'فصل د']) | tojson }};
+  const barData = {{ (bar_data if bar_data else [88, 74, 91, 65]) | tojson }};
 
-  const pieData = [60, 25, 15]; // [متقن, يحتاج تعزيز, خطة علاجية]
+  const pieData = {{ (pie_data if (pie_data and (pie_data[0] + pie_data[1] + pie_data[2]) > 0) else [60, 25, 15]) | tojson }};
   const totalPie = pieData.reduce((a, b) => a + b, 0);
   const masteryPct = totalPie ? Math.round((pieData[0] / totalPie) * 100) : 0;
   document.getElementById('masteryPercent').textContent = masteryPct + '%';
@@ -255,7 +255,12 @@
           labels: { usePointStyle: true, padding: 16 }
         },
         tooltip: {
-          callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.parsed}%` }
+          callbacks: {
+            label: (ctx) => {
+              const pct = totalPie ? Math.round((ctx.parsed / totalPie) * 100) : 0;
+              return ` ${ctx.label}: ${ctx.parsed} (${pct}%)`;
+            }
+          }
         }
       }
     }
