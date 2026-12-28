@@ -33,6 +33,14 @@ def normalize_digits(text):
     return str(text).strip().translate(trans)
 
 
+def to_hindi_digits(text):
+    """تحويل الأرقام إلى الأرقام العربية/الهندية (٠-٩) للعرض في الأسئلة."""
+    if not text:
+        return ""
+    trans = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+    return str(text).translate(trans)
+
+
 def make_unique_school_code(conn):
     for _ in range(100):
         code = "SCH-" + secrets.token_hex(2).upper()
@@ -612,6 +620,7 @@ def extract_image():
                 {
                     "text": (
                         "استخرج جميع الأسئلة والخيارات من هذه الصورة بدقة وباللغة العربية فقط "
+                        "واستخدم الأرقام العربية/الهندية (٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩) فقط "
                         "بدون أي مقدمات أو شروحات. اجعل كل سؤال مع خياراته في سطر واحد مستقل."
                     )
                 },
@@ -629,7 +638,7 @@ def extract_image():
     if err:
         return jsonify({"error": f"تعذر الاستخراج: {err}"}), 500
 
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    lines = [to_hindi_digits(ln.strip()) for ln in text.splitlines() if ln.strip()]
     return jsonify({"text": "\n".join(lines), "count": len(lines), "model": model_name})
 
 
@@ -658,6 +667,7 @@ def generate_questions():
         f"أنت خبير تربوي ومعد أسئلة اختبارات في السعودية.\n"
         f"قم بتوليد {count} أسئلة اختيار من متعدد (4 خيارات: أ، ب، ج، د) باللغة العربية "
         f"مناسبة لـ ({grade}) وتقيس الأهداف/المهارات التالية بدقة:\n{objectives}\n\n"
+        "استخدم الأرقام العربية/الهندية (٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩) فقط في جميع الأسئلة والخيارات.\n"
         "أرجع النتيجة بصيغة JSON فقط بدون أي نصوص خارجها وبدون ```json:\n"
         '[{"text": "نص السؤال مع الخيارات: أ) ... ب) ... ج) ... د) ...", "answer": "أ", "skill": "اسم الهدف"}]'
     )
@@ -687,7 +697,7 @@ def generate_questions():
     answer_list = []
     skills_list = []
     for item in items:
-        q_txt = str(item.get("text", "")).replace("\n", " ").strip()
+        q_txt = to_hindi_digits(str(item.get("text", "")).replace("\n", " ").strip())
         ans = str(item.get("answer", "أ")).strip()
         sk = str(item.get("skill", "مهارة عامة")).replace("\n", " ").strip()
         if q_txt:
