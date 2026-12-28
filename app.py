@@ -560,7 +560,6 @@ def extract_image():
     mime = img.mimetype or "image/jpeg"
     b64 = base64.b64encode(img_bytes).decode("utf-8")
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
     payload = {
         "contents": [{
             "parts": [
@@ -580,20 +579,26 @@ def extract_image():
         }]
     }
 
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            res = json.loads(resp.read().decode("utf-8"))
-        text = res["candidates"][0]["content"]["parts"][0]["text"].strip()
-        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-        return jsonify({"text": "\n".join(lines), "count": len(lines)})
-    except Exception as e:
-        return jsonify({"error": f"تعذر الاستخراج: {e}"}), 500
+    last_err = ""
+    for model_name in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+            text = res["candidates"][0]["content"]["parts"][0]["text"].strip()
+            lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+            return jsonify({"text": "\n".join(lines), "count": len(lines), "model": model_name})
+        except Exception as e:
+            last_err = f"{model_name}: {e}"
+            continue
+
+    return jsonify({"error": f"تعذر الاستخراج: {last_err}"}), 500
 
 
 @app.route("/teacher/exam/create", methods=["POST"])
