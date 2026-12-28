@@ -439,7 +439,7 @@
     </div>
     {% endif %}
 
-    <!-- ✅ جدول أسماء الطلاب المسجّلين (تمت إضافته) -->
+    <!-- جدول أسماء الطلاب المسجّلين -->
     <div class="card">
       <h2>👨‍🎓 الطلاب المسجّلون ({{ students|length }})</h2>
       <div class="table-wrap">
@@ -574,6 +574,7 @@ async function extractQuestionsFromImage() {
 
   let allLines = [];
   let failedCount = 0;
+  let lastError = '';
 
   for (let i = 0; i < files.length; i++) {
     status.textContent = `⏳ جاري استخراج الصورة ${i + 1} من ${files.length}...`;
@@ -590,16 +591,18 @@ async function extractQuestionsFromImage() {
         countInput.value = allLines.length;
       } else {
         failedCount++;
+        if (!lastError) lastError = data.error || `HTTP ${res.status}`;
       }
     } catch (err) {
       failedCount++;
+      if (!lastError) lastError = err.message || 'فشل الاتصال بالسيرفر';
     }
   }
 
   if (allLines.length > 0) {
-    status.textContent = `✅ تم استخراج ${allLines.length} سؤال من ${files.length - failedCount} صورة.` + (failedCount ? ` (تعذرت ${failedCount} صورة)` : '');
+    status.textContent = `✅ تم استخراج ${allLines.length} سؤال من ${files.length - failedCount} صورة.` + (failedCount ? ` (تعذرت ${failedCount} صورة: ${lastError})` : '');
   } else {
-    status.textContent = '❌ تعذر استخراج الأسئلة من الصور المختارة.';
+    status.textContent = '❌ تعذر الاستخراج: ' + (lastError || 'سبب غير معروف');
   }
 }
 </script>
