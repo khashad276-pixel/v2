@@ -55,6 +55,47 @@ def make_unique_pin(conn, table, school_id, length=4):
     return str(10000 + secrets.randbelow(89999))
 
 
+def call_gemini(api_key, payload):
+    """جلب الموديلات المتاحة فعلياً على مفتاح API وتجربتها تلقائياً."""
+    available_models = []
+    try:
+        list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
+        with urllib.request.urlopen(list_url, timeout=15) as lresp:
+            ldata = json.loads(lresp.read().decode("utf-8"))
+        for m in ldata.get("models", []):
+            if "generateContent" in m.get("supportedGenerationMethods", []):
+                mname = m.get("name", "").replace("models/", "")
+                if "flash" in mname:
+                    available_models.insert(0, mname)
+                else:
+                    available_models.append(mname)
+    except Exception as e:
+        return None, None, f"تعذر قراءة قائمة الموديلات من المفتاح: {e}"
+
+    if not available_models:
+        return None, None, "لا توجد موديلات متاحة على هذا المفتاح."
+
+    last_err = ""
+    for model_name in available_models[:5]:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+            text = res["candidates"][0]["content"]["parts"][0]["text"].strip()
+            return text, model_name, None
+        except Exception as e:
+            last_err = f"{model_name}: {e}"
+            continue
+
+    return None, None, last_err
+
+
 @app.route("/uploads/<path:filename>")
 def uploaded_file(filename):
     return send_from_directory(UPLOAD_DIR, filename)
@@ -579,45 +620,83 @@ def extract_image():
         }]
     }
 
-    # جلب الموديلات المتاحة فعلياً على مفتاح API الخاص بك تلقائياً
-    available_models = []
+    text, model_name, err = call_gemini(api_key, payload)
+    if err:
+        return jsonify({"error": f"تعذر الاستخراج: {err}"}), 500
+
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    return jsonify({"text": "\n".join(lines), "count": len(lines), "model": model_name})
+
+
+@app.route("/teacher/generate-questions", methods=["POST"])
+def generate_questions():
+    """توليد أسئلة اختيار من متعدد بالذكاء الاصطناعي بناءً على الأهداف/المهارات."""
+    if session.get("role") != "teacher":
+        return jsonify({"error": "غير مصرح"}), 403
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return jsonify({"error": "أضف GEMINI_API_KEY في إعدادات Environment على Render أولاً."}), 400
+
+    data = request.get_json(silent=True) or {}
+    objectives = (data.get("objectives") or "").strip()
+    grade = (data.get("grade") or "المرحلة الابتدائية").strip()
     try:
-        list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
-        with urllib.request.urlopen(list_url, timeout=15) as lresp:
-            ldata = json.loads(lresp.read().decode("utf-8"))
-        for m in ldata.get("models", []):
-            if "generateContent" in m.get("supportedGenerationMethods", []):
-                mname = m.get("name", "").replace("models/", "")
-                if "flash" in mname:
-                    available_models.insert(0, mname)
-                else:
-                    available_models.append(mname)
-    except Exception as e:
-        return jsonify({"error": f"تعذر قراءة قائمة الموديلات من المفتاح: {e}"}), 500
+        count = max(1, min(30, int(data.get("count") or 5)))
+    except Exception:
+        count = 5
 
-    if not available_models:
-        return jsonify({"error": "لا توجد موديلات متاحة على هذا المفتاح."}), 500
+    if not objectives:
+        return jsonify({"error": "اكتب الأهداف أو المهارات أولاً."}), 400
 
-    last_err = ""
-    for model_name in available_models[:5]:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                res = json.loads(resp.read().decode("utf-8"))
-            text = res["candidates"][0]["content"]["parts"][0]["text"].strip()
-            lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-            return jsonify({"text": "\n".join(lines), "count": len(lines), "model": model_name})
-        except Exception as e:
-            last_err = f"{model_name}: {e}"
-            continue
+    prompt = (
+        f"أنت خبير تربوي ومعد أسئلة اختبارات في السعودية.\n"
+        f"قم بتوليد {count} أسئلة اختيار من متعدد (4 خيارات: أ، ب، ج، د) باللغة العربية "
+        f"مناسبة لـ ({grade}) وتقيس الأهداف/المهارات التالية بدقة:\n{objectives}\n\n"
+        "أرجع النتيجة بصيغة JSON فقط بدون أي نصوص خارجها وبدون ```json:\n"
+        '[{"text": "نص السؤال مع الخيارات: أ) ... ب) ... ج) ... د) ...", "answer": "أ", "skill": "اسم الهدف"}]'
+    )
 
-    return jsonify({"error": f"تعذر الاستخراج: {last_err}"}), 500
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}]
+    }
+
+    raw_text, model_name, err = call_gemini(api_key, payload)
+    if err:
+        return jsonify({"error": f"تعذر التوليد: {err}"}), 500
+
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\n", 1)[-1]
+        if cleaned.endswith("```"):
+            cleaned = cleaned[:-3].strip()
+
+    try:
+        items = json.loads(cleaned)
+        if not isinstance(items, list):
+            raise ValueError("الاستجابة ليست قائمة")
+    except Exception:
+        return jsonify({"error": "أعاد الذكاء الاصطناعي تنسيقاً غير صالح، حاول الضغط على التوليد مرة أخرى."}), 500
+
+    questions_lines = []
+    answer_list = []
+    skills_list = []
+    for item in items:
+        q_txt = str(item.get("text", "")).replace("\n", " ").strip()
+        ans = str(item.get("answer", "أ")).strip()
+        sk = str(item.get("skill", "مهارة عامة")).replace("\n", " ").strip()
+        if q_txt:
+            questions_lines.append(q_txt)
+            answer_list.append(ans)
+            skills_list.append(sk)
+
+    return jsonify({
+        "questions_text": "\n".join(questions_lines),
+        "answer_key": " ".join(answer_list),
+        "skills_list": "\n".join(skills_list),
+        "count": len(questions_lines),
+        "model": model_name,
+    })
 
 
 @app.route("/teacher/exam/create", methods=["POST"])
