@@ -772,6 +772,27 @@ def create_exam():
     return redirect(url_for("dashboard"))
 
 
+@app.route("/teacher/exam/<int:exam_id>/delete", methods=["POST"])
+def delete_exam(exam_id):
+    if session.get("role") != "teacher":
+        return redirect(url_for("portal"))
+    conn = db.get_db()
+    try:
+        conn.execute("DELETE FROM submissions WHERE exam_id = ?", (exam_id,))
+        conn.execute(
+            "DELETE FROM exams WHERE id = ? AND school_id = ?",
+            (exam_id, session["school_id"]),
+        )
+        conn.commit()
+        flash("تم حذف الاختبار وجميع إجابات الطلاب المرتبطة به بنجاح.")
+    except Exception as e:
+        conn.rollback()
+        flash(f"تعذر حذف الاختبار: {e}")
+    finally:
+        conn.close()
+    return redirect(url_for("dashboard"))
+
+
 @app.route("/exam/<int:exam_id>")
 def take_exam(exam_id):
     role = session.get("role")
