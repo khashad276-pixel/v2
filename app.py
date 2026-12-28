@@ -253,7 +253,15 @@ def dashboard():
         return redirect(url_for("portal"))
 
     conn = db.get_db()
-    ctx = {"role": role, "name": session.get("name", "")}
+    ctx = {
+        "role": role,
+        "name": session.get("name", ""),
+        "line_labels": [],
+        "line_data": [],
+        "bar_labels": [],
+        "bar_data": [],
+        "pie_data": [0, 0, 0],
+    }
 
     if role == "admin":
         ctx["stats"] = db.get_admin_stats()
@@ -282,7 +290,33 @@ def dashboard():
 
         selected_id = request.args.get("exam_id", type=int)
         selected_exam = next((e for e in exams if e["id"] == selected_id), None) if selected_id else (exams[0] if exams else None)
-        ctx["analysis"] = analyze_exam(conn, selected_exam) if selected_exam else None
+        analysis = analyze_exam(conn, selected_exam) if selected_exam else None
+        ctx["analysis"] = analysis
+
+        # 1) الرسم الخطي: متوسط الدرجات لكل اختبار (من الأقدم للأحدث)
+        line_labels, line_data = [], []
+        for e in reversed(exams):
+            row = conn.execute(
+                "SELECT AVG(CASE WHEN total_questions > 0 THEN (score * 100.0 / total_questions) ELSE 0 END) AS avg_pct FROM submissions WHERE exam_id = ?",
+                (e["id"],),
+            ).fetchone()
+            avg_val = round(row["avg_pct"]) if row and row["avg_pct"] is not None else 0
+            line_labels.append(e["title"])
+            line_data.append(avg_val)
+        ctx["line_labels"] = line_labels
+        ctx["line_data"] = line_data
+
+        # 2) الرسم بالأعمدة: نسب الإتقان للمهارات في الاختبار المحدد
+        if analysis and analysis["group_skills"]:
+            ctx["bar_labels"] = [s["skill"] for s in analysis["group_skills"]]
+            ctx["bar_data"] = [s["pct"] for s in analysis["group_skills"]]
+
+        # 3) القطاع الدائري: توزيع مستويات الطلاب [متقن، يحتاج تعزيز، خطة علاجية]
+        if analysis and analysis["student_reports"]:
+            mastered = sum(1 for r in analysis["student_reports"] if r["pct"] >= 75)
+            needs_boost = sum(1 for r in analysis["student_reports"] if 60 <= r["pct"] < 75)
+            remedial = sum(1 for r in analysis["student_reports"] if r["pct"] < 60)
+            ctx["pie_data"] = [mastered, needs_boost, remedial]
 
     elif role == "student":
         school_id = session["school_id"]
@@ -314,6 +348,14 @@ def dashboard():
                 progress_scores.append(pct)
         ctx["progress_labels"] = progress_labels
         ctx["progress_scores"] = progress_scores
+        ctx["line_labels"] = progress_labels
+        ctx["line_data"] = progress_scores
+
+        if progress_scores:
+            mastered = sum(1 for p in progress_scores if p >= 75)
+            needs_boost = sum(1 for p in progress_scores if 60 <= p < 75)
+            remedial = sum(1 for p in progress_scores if p < 60)
+            ctx["pie_data"] = [mastered, needs_boost, remedial]
 
     conn.close()
     return render_template("dashboard.html", **ctx)
