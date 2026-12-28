@@ -267,6 +267,16 @@
       font-size: 12px;
       color: var(--muted);
     }
+
+    .empty-chart {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 14px;
+      background: rgba(5, 28, 21, 0.45);
+      border: 1px dashed var(--gold-border);
+      border-radius: 14px;
+      font-size: 14px;
+    }
   </style>
 </head>
 <body>
@@ -399,11 +409,11 @@
         <form method="POST" action="{{ url_for('create_exam') }}" enctype="multipart/form-data">
           <div style="background: rgba(5, 28, 21, 0.55); border: 1px dashed var(--gold-border); border-radius: 14px; padding: 12px; margin-bottom: 12px;">
             <label style="display:block; color:var(--gold); font-weight:700; margin-bottom:6px; font-size:13px;">
-              📷 استخراج الأسئلة من صورة (اختياري)
+              📷 استخراج الأسئلة من عدة صور (يدعم 20 صورة وأكثر)
             </label>
-            <input type="file" id="ocrImageInput" accept="image/*" style="margin-bottom:8px;">
+            <input type="file" id="ocrImageInput" accept="image/*" multiple style="margin-bottom:8px;">
             <button type="button" onclick="extractQuestionsFromImage()" class="btn-outline btn-sm">
-              ✨ تحويل الصورة إلى أسئلة مكتوبة
+              ✨ تحويل الصور إلى أسئلة مكتوبة
             </button>
             <span id="ocrStatus" style="display:block; font-size:12px; color:var(--muted); margin-top:6px;"></span>
           </div>
@@ -421,12 +431,54 @@
           <textarea id="extractedQuestions" name="questions_text" rows="5" placeholder="كل سؤال في سطر (تظهر تلقائياً عند الاستخراج وتعرض مع دوائر التظليل للطالب)..."></textarea>
           <textarea name="answer_key" rows="2" placeholder="مفتاح الإجابة (مثال: أ ب ج د)" required></textarea>
           <textarea name="skills_list" rows="2" placeholder="المهارات (سطر لكل سؤال أو مفصولة بفاصلة)"></textarea>
+          <label style="display:block; color:var(--muted); font-size:12px; margin-bottom:4px;">إرفاق صور أو PDF الاختبار (يمكن اختيار 20 صورة أو أكثر):</label>
           <input type="file" name="exam_files" multiple accept=".pdf,.png,.jpg,.jpeg,.webp">
           <button type="submit" class="btn-success">نشر الاختبار</button>
         </form>
       </div>
     </div>
     {% endif %}
+
+    <!-- ✅ جدول أسماء الطلاب المسجّلين (تمت إضافته) -->
+    <div class="card">
+      <h2>👨‍🎓 الطلاب المسجّلون ({{ students|length }})</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اسم الطالب</th>
+              <th>الصف</th>
+              <th>الفصل</th>
+              <th>رمز الدخول</th>
+              {% if role == 'teacher' %}<th>إجراء</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for st in students %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ st.name }}</td>
+              <td>{{ st.grade }}</td>
+              <td>{{ st.class_name }}</td>
+              <td><strong style="color:var(--gold);">{{ st.pin }}</strong></td>
+              {% if role == 'teacher' %}
+              <td>
+                <form method="POST" action="{{ url_for('delete_student', student_id=st.id) }}" style="margin:0;" onsubmit="return confirm('حذف الطالب؟')">
+                  <button type="submit" class="btn-sm btn-danger">حذف</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" style="color:var(--muted);">لا يوجد طلاب مسجّلون بعد.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
 
     <div class="card">
       <h2>📚 الاختبارات ({{ exams|length }})</h2>
@@ -468,10 +520,12 @@
     </div>
   {% endif %}
 
-  <!-- ================== الرسوم البيانية الـ 3 ================== -->
+  <!-- ================== الرسوم البيانية الـ 3 (بيانات حقيقية فقط) ================== -->
   {% if role in ('teacher', 'counselor', 'principal', 'student') %}
   <div class="card">
     <h2>📊 لوحة تحليل الأداء والنتائج</h2>
+    {% set has_real_data = (line_data and line_data|length > 0) or (bar_data and bar_data|length > 0) or (pie_data and (pie_data[0] + pie_data[1] + pie_data[2]) > 0) %}
+    {% if has_real_data %}
     <div class="analytics-grid">
       <div class="chart-card full">
         <h3>📈 تطور متوسط الأداء عبر الاختبارات</h3>
@@ -494,6 +548,11 @@
         </div>
       </div>
     </div>
+    {% else %}
+    <div class="empty-chart">
+      لا توجد تسليمات طلاب حتى الآن لعرض التحليل الحقيقي. بمجرد حل الطلاب للاختبار ستظهر الرسوم البيانية تلقائياً هنا.
+    </div>
+    {% endif %}
   </div>
   {% endif %}
 
@@ -507,146 +566,174 @@ async function extractQuestionsFromImage() {
   const out = document.getElementById('extractedQuestions');
   const countInput = document.getElementById('questionCountInput');
 
-  if (!fileInput.files.length) {
-    status.textContent = '⚠️ اختر صورة أولاً.';
+  const files = Array.from(fileInput.files || []);
+  if (!files.length) {
+    status.textContent = '⚠️ اختر صورة أو أكثر أولاً.';
     return;
   }
 
-  status.textContent = '⏳ جاري قراءة الصورة واستخراج الأسئلة...';
-  const formData = new FormData();
-  formData.append('image', fileInput.files[0]);
+  let allLines = [];
+  let failedCount = 0;
 
-  try {
-    const res = await fetch('/teacher/extract-image', { method: 'POST', body: formData });
-    const data = await res.json();
-    if (!res.ok) {
-      status.textContent = '❌ ' + (data.error || 'حدث خطأ');
-      return;
+  for (let i = 0; i < files.length; i++) {
+    status.textContent = `⏳ جاري استخراج الصورة ${i + 1} من ${files.length}...`;
+    const formData = new FormData();
+    formData.append('image', files[i]);
+
+    try {
+      const res = await fetch('/teacher/extract-image', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (res.ok && data.text) {
+        const lines = data.text.split('\n').map(l => l.trim()).filter(Boolean);
+        allLines.push(...lines);
+        out.value = allLines.join('\n');
+        countInput.value = allLines.length;
+      } else {
+        failedCount++;
+      }
+    } catch (err) {
+      failedCount++;
     }
-    out.value = data.text;
-    if (data.count) countInput.value = data.count;
-    status.textContent = `✅ تم الاستخراج بنجاح (${data.count} سؤال).`;
-  } catch (err) {
-    status.textContent = '❌ تعذر الاتصال بالسيرفر.';
+  }
+
+  if (allLines.length > 0) {
+    status.textContent = `✅ تم استخراج ${allLines.length} سؤال من ${files.length - failedCount} صورة.` + (failedCount ? ` (تعذرت ${failedCount} صورة)` : '');
+  } else {
+    status.textContent = '❌ تعذر استخراج الأسئلة من الصور المختارة.';
   }
 }
 </script>
 {% endif %}
 
 {% if role in ('teacher', 'counselor', 'principal', 'student') %}
+{% set has_real_data = (line_data and line_data|length > 0) or (bar_data and bar_data|length > 0) or (pie_data and (pie_data[0] + pie_data[1] + pie_data[2]) > 0) %}
+{% if has_real_data %}
 <script>
   Chart.defaults.font.family = "'Tajawal', sans-serif";
   Chart.defaults.color = '#d1e5dc';
 
-  const lineLabels = {{ (line_labels if line_labels else ['الاختبار 1', 'الاختبار 2', 'الاختبار 3', 'الاختبار 4']) | tojson }};
-  const lineData = {{ (line_data if line_data else [62, 70, 78, 86]) | tojson }};
+  const lineLabels = {{ line_labels | tojson }};
+  const lineData = {{ line_data | tojson }};
 
-  const barLabels = {{ (bar_labels if bar_labels else ['مهارة 1', 'مهارة 2', 'مهارة 3', 'مهارة 4']) | tojson }};
-  const barData = {{ (bar_data if bar_data else [88, 74, 91, 65]) | tojson }};
+  const barLabels = {{ bar_labels | tojson }};
+  const barData = {{ bar_data | tojson }};
 
-  const pieData = {{ (pie_data if (pie_data and (pie_data[0] + pie_data[1] + pie_data[2]) > 0) else [60, 25, 15]) | tojson }};
+  const pieData = {{ pie_data | tojson }};
   const totalPie = pieData.reduce((a, b) => a + b, 0);
-  document.getElementById('masteryPercent').textContent = (totalPie ? Math.round((pieData[0] / totalPie) * 100) : 0) + '%';
+  const masteryEl = document.getElementById('masteryPercent');
+  if (masteryEl) {
+    masteryEl.textContent = (totalPie ? Math.round((pieData[0] / totalPie) * 100) : 0) + '%';
+  }
 
-  const lineCtx = document.getElementById('lineChart').getContext('2d');
-  const lineGradient = lineCtx.createLinearGradient(0, 0, 0, 260);
-  lineGradient.addColorStop(0, 'rgba(217, 182, 107, 0.35)');
-  lineGradient.addColorStop(1, 'rgba(217, 182, 107, 0.02)');
+  const lineCanvas = document.getElementById('lineChart');
+  if (lineCanvas) {
+    const lineCtx = lineCanvas.getContext('2d');
+    const lineGradient = lineCtx.createLinearGradient(0, 0, 0, 260);
+    lineGradient.addColorStop(0, 'rgba(217, 182, 107, 0.35)');
+    lineGradient.addColorStop(1, 'rgba(217, 182, 107, 0.02)');
 
-  new Chart(lineCtx, {
-    type: 'line',
-    data: {
-      labels: lineLabels,
-      datasets: [{
-        label: 'متوسط الدرجات (%)',
-        data: lineData,
-        borderColor: '#d9b66b',
-        borderWidth: 3,
-        backgroundColor: lineGradient,
-        fill: true,
-        tension: 0.4,
-        pointRadius: 5,
-        pointBackgroundColor: '#07261d',
-        pointBorderColor: '#d9b66b',
-        pointBorderWidth: 2.5
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } }
+    new Chart(lineCtx, {
+      type: 'line',
+      data: {
+        labels: lineLabels,
+        datasets: [{
+          label: 'متوسط الدرجات (%)',
+          data: lineData,
+          borderColor: '#d9b66b',
+          borderWidth: 3,
+          backgroundColor: lineGradient,
+          fill: true,
+          tension: 0.4,
+          pointRadius: 5,
+          pointBackgroundColor: '#07261d',
+          pointBorderColor: '#d9b66b',
+          pointBorderWidth: 2.5
+        }]
       },
-      scales: {
-        y: {
-          beginAtZero: true,
-          max: 100,
-          grid: { color: 'rgba(217, 182, 107, 0.12)' },
-          ticks: { callback: (v) => v + '%' }
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } }
         },
-        x: { grid: { display: false } }
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100,
+            grid: { color: 'rgba(217, 182, 107, 0.12)' },
+            ticks: { callback: (v) => v + '%' }
+          },
+          x: { grid: { display: false } }
+        }
       }
-    }
-  });
+    });
+  }
 
-  new Chart(document.getElementById('barChart'), {
-    type: 'bar',
-    data: {
-      labels: barLabels,
-      datasets: [{
-        label: 'نسبة الإتقان (%)',
-        data: barData,
-        backgroundColor: barData.map(v => v >= 85 ? '#34d399' : (v >= 70 ? '#d9b66b' : '#f87171')),
-        borderRadius: 10,
-        maxBarThickness: 48
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } }
+  const barCanvas = document.getElementById('barChart');
+  if (barCanvas) {
+    new Chart(barCanvas, {
+      type: 'bar',
+      data: {
+        labels: barLabels,
+        datasets: [{
+          label: 'نسبة الإتقان (%)',
+          data: barData,
+          backgroundColor: barData.map(v => v >= 85 ? '#34d399' : (v >= 70 ? '#d9b66b' : '#f87171')),
+          borderRadius: 10,
+          maxBarThickness: 48
+        }]
       },
-      scales: {
-        y: {
-          beginAtZero: true,
-          max: 100,
-          grid: { color: 'rgba(217, 182, 107, 0.12)' },
-          ticks: { callback: (v) => v + '%' }
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } }
         },
-        x: { grid: { display: false } }
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100,
+            grid: { color: 'rgba(217, 182, 107, 0.12)' },
+            ticks: { callback: (v) => v + '%' }
+          },
+          x: { grid: { display: false } }
+        }
       }
-    }
-  });
+    });
+  }
 
-  new Chart(document.getElementById('pieChart'), {
-    type: 'doughnut',
-    data: {
-      labels: ['متقن', 'يحتاج تعزيز', 'خطة علاجية'],
-      datasets: [{
-        data: pieData,
-        backgroundColor: ['#34d399', '#d9b66b', '#f87171'],
-        borderColor: '#103c2f',
-        borderWidth: 2
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '68%',
-      plugins: {
-        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, color: '#f8fafc' } },
-        tooltip: {
-          callbacks: {
-            label: (ctx) => ` ${ctx.label}: ${ctx.parsed} (${totalPie ? Math.round((ctx.parsed / totalPie) * 100) : 0}%)`
+  const pieCanvas = document.getElementById('pieChart');
+  if (pieCanvas) {
+    new Chart(pieCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: ['متقن', 'يحتاج تعزيز', 'خطة علاجية'],
+        datasets: [{
+          data: pieData,
+          backgroundColor: ['#34d399', '#d9b66b', '#f87171'],
+          borderColor: '#103c2f',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, color: '#f8fafc' } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ` ${ctx.label}: ${ctx.parsed} (${totalPie ? Math.round((ctx.parsed / totalPie) * 100) : 0}%)`
+            }
           }
         }
       }
-    }
-  });
+    });
+  }
 </script>
+{% endif %}
 {% endif %}
 
 </body>
