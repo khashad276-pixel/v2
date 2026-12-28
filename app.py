@@ -579,8 +579,27 @@ def extract_image():
         }]
     }
 
+    # جلب الموديلات المتاحة فعلياً على مفتاح API الخاص بك تلقائياً
+    available_models = []
+    try:
+        list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
+        with urllib.request.urlopen(list_url, timeout=15) as lresp:
+            ldata = json.loads(lresp.read().decode("utf-8"))
+        for m in ldata.get("models", []):
+            if "generateContent" in m.get("supportedGenerationMethods", []):
+                mname = m.get("name", "").replace("models/", "")
+                if "flash" in mname:
+                    available_models.insert(0, mname)
+                else:
+                    available_models.append(mname)
+    except Exception as e:
+        return jsonify({"error": f"تعذر قراءة قائمة الموديلات من المفتاح: {e}"}), 500
+
+    if not available_models:
+        return jsonify({"error": "لا توجد موديلات متاحة على هذا المفتاح."}), 500
+
     last_err = ""
-    for model_name in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"):
+    for model_name in available_models[:5]:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
         req = urllib.request.Request(
             url,
