@@ -4,79 +4,347 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>بَصِيرَة | منصة بصيرة الذكية</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
-    :root { --primary:#0f6b46; --dark:#0a4d32; --light:#e8f5ee; --bg:#f4f7f5; --card:#fff; --text:#1c2b24; --muted:#5c7066; --border:#dce6e0; }
-    * { box-sizing:border-box; font-family:"Tajawal","Segoe UI",system-ui,sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
-    .hero { background:var(--dark); color:#fff; text-align:center; padding:32px 16px; border-bottom-left-radius:28px; border-bottom-right-radius:28px; }
-    .hero h1 { margin:0 0 8px; font-size:28px; }
-    .hero p { margin:0; font-size:15px; opacity:0.9; }
-    main { flex:1; max-width:960px; width:100%; margin:24px auto; padding:0 16px; }
-    .flash { background:#fee2e2; color:#991b1b; border:1px solid #fecaca; padding:12px 16px; border-radius:12px; margin-bottom:18px; text-align:center; font-weight:700; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; }
+    :root {
+      --bg-dark: #07261d;
+      --bg-card: #103c2f;
+      --bg-card-hover: #154b3b;
+      --gold: #d9b66b;
+      --gold-soft: rgba(217, 182, 107, 0.16);
+      --gold-border: rgba(217, 182, 107, 0.35);
+      --text: #f8fafc;
+      --muted: #b7cfc5;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --danger-text: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Tajawal", "Segoe UI", system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at top right, rgba(217, 182, 107, 0.12), transparent 38%),
+        radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.12), transparent 40%),
+        linear-gradient(160deg, #0b3327 0%, #07261d 55%, #051c15 100%);
+      color: var(--text);
+    }
+
+    /* الشريط العلوي */
+    .topbar {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 20px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(217, 182, 107, 0.2);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #e5c985, #c79c4a);
+      color: #07261d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 25px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand-text .en {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--gold);
+      line-height: 1.1;
+    }
+
+    .brand-text .sub {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.8px;
+    }
+
+    /* الترحيب */
+    .hero {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 36px 20px 26px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .hero p {
+      margin: 0 auto;
+      max-width: 600px;
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    main {
+      flex: 1;
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 20px 40px;
+    }
+
+    .flash {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    /* شبكة البوابات */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
     .card {
-      background:var(--card); border:1px solid var(--border); border-radius:20px; padding:24px 18px;
-      text-align:center; cursor:pointer; transition:transform .15s ease, box-shadow .15s ease;
+      background: var(--bg-card);
+      border: 1px solid var(--gold-border);
+      border-radius: 22px;
+      padding: 26px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
     }
-    .card:hover { transform:translateY(-3px); box-shadow:0 8px 20px rgba(10,77,50,.08); }
-    .icon { width:64px; height:64px; margin:0 auto 12px; border-radius:18px; background:var(--light); display:flex; align-items:center; justify-content:center; font-size:30px; }
-    .card h2 { margin:0 0 6px; font-size:19px; color:var(--dark); }
-    .card p { margin:0; font-size:13px; color:var(--muted); }
+
+    .card:hover {
+      transform: translateY(-4px);
+      background: var(--bg-card-hover);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+      border-color: var(--gold);
+    }
+
+    .icon {
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 19px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .tagline {
+      text-align: center;
+      margin-top: 30px;
+      color: var(--gold);
+      font-size: 15px;
+      font-weight: 700;
+      opacity: 0.92;
+    }
+
+    /* نافذة تسجيل الدخول */
     .modal-bg {
-      display:none; position:fixed; inset:0; background:rgba(0,0,0,.45);
-      align-items:center; justify-content:center; padding:16px; z-index:99;
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 18, 13, 0.72);
+      backdrop-filter: blur(5px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 99;
     }
-    .modal { background:#fff; border-radius:20px; padding:24px; max-width:400px; width:100%; position:relative; }
-    .modal h3 { margin:0 0 14px; color:var(--dark); text-align:center; }
-    .modal input { width:100%; padding:12px; border:1px solid var(--border); border-radius:10px; margin-bottom:12px; font-size:15px; text-align:center; }
-    .btn { width:100%; padding:12px; background:var(--primary); color:#fff; border:none; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer; }
-    .close-btn { position:absolute; top:12px; left:14px; background:none; border:none; font-size:22px; cursor:pointer; color:var(--muted); }
-    footer { text-align:center; padding:18px; font-size:13px; color:var(--muted); }
+
+    .modal {
+      background: #0d3328;
+      border: 1px solid var(--gold-border);
+      border-radius: 24px;
+      padding: 28px 24px;
+      max-width: 400px;
+      width: 100%;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal h3 {
+      margin: 0 0 18px;
+      color: var(--gold);
+      text-align: center;
+      font-size: 20px;
+    }
+
+    .modal input {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid rgba(217, 182, 107, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 15px;
+      text-align: center;
+      outline: none;
+    }
+
+    .modal input::placeholder {
+      color: #9cb8ad;
+    }
+
+    .modal input:focus {
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #e5c985, #c79c4a);
+      color: #07261d;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+
+    .btn:hover {
+      opacity: 0.92;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .close-btn:hover {
+      color: #fff;
+    }
+
+    footer {
+      text-align: center;
+      padding: 18px;
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px solid rgba(217, 182, 107, 0.12);
+    }
   </style>
 </head>
 <body>
-  <div class="hero">
-    <h1>منصة بصيرة الذكية</h1>
-    <p>نرى الأداء بوضوح، ونقود التحسين بذكاء — اختر بوابتك للدخول</p>
-  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">🎓</div>
+      <div class="brand-text">
+        <div class="en">BASEERA</div>
+        <div class="sub">INTELLIGENT EDUCATION</div>
+      </div>
+    </div>
+    <div style="font-size: 13px; color: var(--gold); font-weight: 700;">منصة بصيرة الذكية</div>
+  </header>
+
+  <section class="hero">
+    <h1>مرحباً بك في عالم التميز</h1>
+    <p>منظومة ذكية لإدارة الأداء المدرسي وتحليل النتائج وقيادة التحسين — اختر بوابتك للدخول</p>
+  </section>
 
   <main>
     {% with messages = get_flashed_messages() %}
-      {% if messages %}{% for msg in messages %}<div class="flash">{{ msg }}</div>{% endfor %}{% endif %}
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="flash">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
     {% endwith %}
 
     <div class="grid">
       <div class="card" onclick="openLogin('admin', 'مسؤول المنصة', false)">
         <div class="icon">🛡️</div>
         <h2>مسؤول المنصة</h2>
-        <p>إنشاء المدارس، فتح وإقفال، الإحصائيات</p>
+        <p>إنشاء المدارس، فتح وإقفال، والإحصائيات</p>
       </div>
+
       <div class="card" onclick="openLogin('coordinator', 'منسق نافس', true)">
         <div class="icon">👥</div>
         <h2>منسق نافس</h2>
         <p>تسجيل فريق المدرسة وتوليد الرموز</p>
       </div>
+
       <div class="card" onclick="openLogin('principal', 'مدير المدرسة', true)">
         <div class="icon">🏫</div>
         <h2>مدير المدرسة</h2>
         <p>متابعة الأداء والتقارير والاعتماد</p>
       </div>
+
       <div class="card" onclick="openLogin('counselor', 'الموجه الطلابي', true)">
-        <div class="icon">🤝</div>
+        <div class="icon">🎯</div>
         <h2>الموجه الطلابي</h2>
         <p>متابعة التحليلات والخطط العلاجية</p>
       </div>
+
       <div class="card" onclick="openLogin('teacher', 'المعلم', true)">
-        <div class="icon">👨‍🏫</div>
+        <div class="icon">📊</div>
         <h2>المعلم</h2>
         <p>الطلاب، اختبارات التظليل، والتحليل</p>
       </div>
+
       <div class="card" onclick="openLogin('student', 'الطالب', true)">
         <div class="icon">🎓</div>
         <h2>الطالب</h2>
         <p>الاختبارات المتاحة ومؤشر تحسّن مستواي</p>
       </div>
     </div>
+
+    <div class="tagline">ذكاء يقود التعليم نحو التميز</div>
   </main>
 
   <div class="modal-bg" id="loginModal">
@@ -106,6 +374,10 @@
     function closeLogin() {
       document.getElementById('loginModal').style.display = 'none';
     }
+    window.onclick = function(e) {
+      const modal = document.getElementById('loginModal');
+      if (e.target === modal) closeLogin();
+    };
   </script>
 </body>
 </html>
