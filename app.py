@@ -4,7 +4,7 @@ import uuid
 import secrets
 from flask import (
     Flask, render_template, request, redirect, url_for,
-    session, flash, send_from_directory
+    session, flash, send_from_directory, Response
 )
 import db
 
@@ -418,6 +418,26 @@ def delete_school(school_id):
     finally:
         conn.close()
     return redirect(url_for("dashboard"))
+
+
+@app.route("/admin/backup")
+def admin_backup():
+    if session.get("role") != "admin":
+        return redirect(url_for("portal"))
+
+    conn = db.get_db()
+    data = {}
+    for table in ("schools", "users", "students", "exams", "submissions"):
+        rows = conn.execute(f"SELECT * FROM {table}").fetchall()
+        data[table] = [dict(r) for r in rows]
+    conn.close()
+
+    payload = json.dumps(data, ensure_ascii=False, indent=2)
+    return Response(
+        payload,
+        mimetype="application/json; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=baseera-backup.json"},
+    )
 
 
 @app.route("/coordinator/user/add", methods=["POST"])
