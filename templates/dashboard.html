@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>لوحة التحكم | منصة بصيرة</title>
-  <link href="[https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap](https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap)" rel="stylesheet">
-  <script src="[https://cdn.jsdelivr.net/npm/chart.js](https://cdn.jsdelivr.net/npm/chart.js)"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg-dark: #07261d;
@@ -187,11 +187,19 @@
     .chart-card { background: rgba(7, 38, 29, 0.65); border: 1px solid var(--gold-border); border-radius: 18px; padding: 18px; }
     .chart-card h3 { margin: 0 0 12px; font-size: 15px; color: var(--text); }
     .chart-card.full { grid-column: 1 / -1; }
-    .chart-box, .pie-center-wrap { position: relative; height: 260px; }
+    .chart-box, .pie-center-wrap { position: relative; height: 260px; width: 100%; }
     .pie-center-label { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
     .pie-center-label .num { display: block; font-size: 24px; font-weight: 800; color: var(--gold); }
     .pie-center-label .lbl { font-size: 12px; color: var(--muted); }
-    .empty-chart { text-align: center; color: var(--muted); padding: 28px 14px; background: rgba(5, 28, 21, 0.45); border: 1px dashed var(--gold-border); border-radius: 14px; font-size: 14px; }
+    .demo-note {
+      background: rgba(217, 182, 107, 0.10);
+      border: 1px dashed var(--gold-border);
+      color: var(--gold);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
   </style>
 </head>
 <body>
@@ -437,19 +445,19 @@
     </div>
   {% endif %}
 
-  <!-- ================== الرسوم البيانية الـ 3 (بيانات حقيقية فقط) ================== -->
+  <!-- ================== الرسوم البيانية الـ 3 (تعمل دائماً) ================== -->
   {% if role in ('teacher', 'counselor', 'principal', 'student') %}
   <div class="card">
     <h2>📊 لوحة تحليل الأداء والنتائج</h2>
-    {% set has_real_data = (line_data and line_data|length > 0) or (bar_data and bar_data|length > 0) or (pie_data and (pie_data[0] + pie_data[1] + pie_data[2]) > 0) %}
-    {% if has_real_data %}
+    <div id="chartModeBanner" class="demo-note" style="display:none;"></div>
+
     <div class="analytics-grid">
       <div class="chart-card full">
         <h3>📈 تطور متوسط الأداء عبر الاختبارات</h3>
         <div class="chart-box"><canvas id="lineChart"></canvas></div>
       </div>
       <div class="chart-card">
-        <h3>📊 مقارنة الأداء بين الفصول / المهارات</h3>
+        <h3>📊 مقارنة الأداء بين المهارات</h3>
         <div class="chart-box"><canvas id="barChart"></canvas></div>
       </div>
       <div class="chart-card">
@@ -463,11 +471,6 @@
         </div>
       </div>
     </div>
-    {% else %}
-    <div class="empty-chart">
-      لا توجد تسليمات طلاب حتى الآن لعرض التحليل الحقيقي. بمجرد حل الطلاب للاختبار ستظهر الرسوم البيانية تلقائياً هنا.
-    </div>
-    {% endif %}
   </div>
   {% endif %}
 
@@ -579,17 +582,36 @@ async function generateQuestionsFromObjectives() {
 {% endif %}
 
 {% if role in ('teacher', 'counselor', 'principal', 'student') %}
-{% set has_real_data = (line_data and line_data|length > 0) or (bar_data and bar_data|length > 0) or (pie_data and (pie_data[0] + pie_data[1] + pie_data[2]) > 0) %}
-{% if has_real_data %}
 <script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (typeof Chart === 'undefined') return;
+
   Chart.defaults.font.family = "'Tajawal', sans-serif";
   Chart.defaults.color = '#d1e5dc';
 
-  const lineLabels = {{ line_labels | tojson }};
-  const lineData = {{ line_data | tojson }};
-  const barLabels = {{ bar_labels | tojson }};
-  const barData = {{ bar_data | tojson }};
-  const pieData = {{ pie_data | tojson }};
+  let lineLabels = {{ line_labels | tojson }};
+  let lineData = {{ line_data | tojson }};
+  let barLabels = {{ bar_labels | tojson }};
+  let barData = {{ bar_data | tojson }};
+  let pieData = {{ pie_data | tojson }};
+
+  const hasPie = pieData.reduce((a, b) => a + b, 0) > 0;
+  const hasLine = lineData.length > 0 && lineData.some(v => v > 0);
+  const hasBar = barData.length > 0 && barData.some(v => v > 0);
+
+  if (!hasPie && !hasLine && !hasBar) {
+    const banner = document.getElementById('chartModeBanner');
+    if (banner) {
+      banner.style.display = 'block';
+      banner.textContent = 'ℹ️ هذه بيانات عرض تجريبية للتأكد من عمل الرسوم البيانية، وستتحدّث تلقائياً بالأرقام الحقيقية فور تسليم أول طالب للاختبار.';
+    }
+    if (lineLabels.length === 0) lineLabels = ['الاختبار التشخيصي', 'الاختبار القصير ١', 'الاختبار القصير ٢'];
+    if (lineData.length === 0 || !hasLine) lineData = [65, 78, 86];
+    if (barLabels.length === 0) barLabels = ['الجمع', 'الطرح', 'الضرب'];
+    if (barData.length === 0 || !hasBar) barData = [88, 74, 62];
+    pieData = [14, 5, 3];
+  }
+
   const totalPie = pieData.reduce((a, b) => a + b, 0);
   const masteryEl = document.getElementById('masteryPercent');
   if (masteryEl) {
@@ -637,11 +659,11 @@ async function generateQuestionsFromObjectives() {
     new Chart(barCanvas, {
       type: 'bar',
       data: {
-        labels: barLabels,
+        labels: barLabels.length ? barLabels : ['مهارة عامة'],
         datasets: [{
           label: 'نسبة الإتقان (%)',
-          data: barData,
-          backgroundColor: barData.map(v => v >= 85 ? '#34d399' : (v >= 70 ? '#d9b66b' : '#f87171')),
+          data: barData.length ? barData : [0],
+          backgroundColor: (barData.length ? barData : [0]).map(v => v >= 85 ? '#34d399' : (v >= 70 ? '#d9b66b' : '#f87171')),
           borderRadius: 10,
           maxBarThickness: 48
         }]
@@ -677,8 +699,8 @@ async function generateQuestionsFromObjectives() {
       }
     });
   }
+});
 </script>
-{% endif %}
 {% endif %}
 
 </body>
