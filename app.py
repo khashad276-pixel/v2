@@ -2,9 +2,11 @@ import os
 import json
 import uuid
 import secrets
+import base64
+import urllib.request
 from flask import (
     Flask, render_template, request, redirect, url_for,
-    session, flash, send_from_directory, Response
+    session, flash, send_from_directory, Response, jsonify
 )
 import db
 
@@ -541,6 +543,59 @@ def delete_student(student_id):
     return redirect(url_for("dashboard"))
 
 
+@app.route("/teacher/extract-image", methods=["POST"])
+def extract_image():
+    if session.get("role") != "teacher":
+        return jsonify({"error": "غير مصرح"}), 403
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return jsonify({"error": "أضف GEMINI_API_KEY في إعدادات Environment على Render أولاً."}), 400
+
+    img = request.files.get("image")
+    if not img or not img.filename:
+        return jsonify({"error": "اختر صورة أولاً."}), 400
+
+    img_bytes = img.read()
+    mime = img.mimetype or "image/jpeg"
+    b64 = base64.b64encode(img_bytes).decode("utf-8")
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+    payload = {
+        "contents": [{
+            "parts": [
+                {
+                    "text": (
+                        "استخرج جميع الأسئلة والخيارات من هذه الصورة بدقة وباللغة العربية فقط "
+                        "بدون أي مقدمات أو شروحات. اجعل كل سؤال مع خياراته في سطر واحد مستقل."
+                    )
+                },
+                {
+                    "inline_data": {
+                        "mime_type": mime,
+                        "data": b64
+                    }
+                }
+            ]
+        }]
+    }
+
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+        text = res["candidates"][0]["content"]["parts"][0]["text"].strip()
+        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        return jsonify({"text": "\n".join(lines), "count": len(lines)})
+    except Exception as e:
+        return jsonify({"error": f"تعذر الاستخراج: {e}"}), 500
+
+
 @app.route("/teacher/exam/create", methods=["POST"])
 def create_exam():
     if session.get("role") != "teacher":
@@ -550,6 +605,7 @@ def create_exam():
     class_name = request.form.get("class_name", "").strip()
     answer_key_raw = request.form.get("answer_key", "").strip()
     skills_raw = request.form.get("skills_list", "").strip()
+    questions_text_raw = request.form.get("questions_text", "").strip()
 
     if not title or not grade or not class_name or not answer_key_raw:
         flash("يرجى تعبئة عنوان الاختبار والصف والفصل ومفتاح الإجابة.")
@@ -569,12 +625,14 @@ def create_exam():
     skills = [s.strip() for s in skills_raw.replace("،", ",").splitlines() if s.strip()]
     if len(skills) == 1 and "," in skills[0]:
         skills = [s.strip() for s in skills[0].split(",") if s.strip()]
+    question_lines = [ln.strip() for ln in questions_text_raw.splitlines() if ln.strip()]
 
     questions = []
     for i, ans in enumerate(tokens):
         ans_ar = mapping.get(ans, ans)
         sk = skills[i] if i < len(skills) else (skills[0] if skills else "مهارة عامة")
-        questions.append({"num": i + 1, "answer": ans_ar, "skill": sk})
+        q_text = question_lines[i] if i < len(question_lines) else f"السؤال رقم {i + 1}"
+        questions.append({"num": i + 1, "text": q_text, "answer": ans_ar, "skill": sk})
 
     conn = db.get_db()
     conn.execute(
