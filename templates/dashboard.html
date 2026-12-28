@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>لوحة التحكم | منصة بصيرة</title>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="[https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap](https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap)" rel="stylesheet">
+  <script src="[https://cdn.jsdelivr.net/npm/chart.js](https://cdn.jsdelivr.net/npm/chart.js)"></script>
   <style>
     :root {
       --bg-dark: #07261d;
@@ -131,7 +131,6 @@
 
     .ai-box label { display: block; color: var(--gold); font-weight: 700; margin-bottom: 6px; font-size: 13px; }
 
-    /* ✅ تصميم كل سؤال في مربع مستقل وتحته دوائر أ ب ج د */
     .q-preview-card {
       background: rgba(7, 38, 29, 0.85);
       border: 1px solid var(--gold-border);
@@ -327,7 +326,6 @@
             <input type="text" name="class_name" placeholder="الفصل (مثال: أ)" required>
           </div>
 
-          <!-- توليد الأسئلة من الأهداف بالذكاء الاصطناعي -->
           <div class="ai-box">
             <label>🎯 توليد أسئلة بالذكاء الاصطناعي من الأهداف / المهارات</label>
             <textarea id="aiObjectives" rows="3" placeholder="اكتب الأهداف أو المهارات (مثال: العوامل الأولية، القوى والأسس، ترتيب العمليات)..."></textarea>
@@ -337,15 +335,12 @@
             <span id="aiGenStatus" style="display:block; font-size:12px; color:var(--muted); margin-top:6px;"></span>
           </div>
 
-          <!-- ✅ هنا تظهر كل الأسئلة المولّدة: كل سؤال في مربع مستقل وتحته دوائر أ ب ج د -->
           <div id="questionsCardsContainer"></div>
 
-          <!-- الحقول الفعلية التي تُرسل للسيرفر (مخفية بعد التوليد الذكي) -->
           <textarea id="extractedQuestions" name="questions_text" rows="2" placeholder="أو الصق الأسئلة يدوياً (كل سؤال في سطر)..."></textarea>
           <textarea id="answerKeyInput" name="answer_key" rows="2" placeholder="مفتاح الإجابة (مثال: أ ب ج د)" required></textarea>
           <textarea id="skillsListInput" name="skills_list" rows="2" placeholder="المهارات (سطر لكل سؤال أو مفصولة بفاصلة)"></textarea>
 
-          <!-- إرفاق ملف PDF أو صور -->
           <div class="ai-box">
             <label>📎 إرفاق ورقة الاختبار PDF أو صور (اختياري — يدعم 20 صورة وأكثر)</label>
             <input type="file" name="exam_files" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" style="margin-bottom:4px;">
@@ -408,9 +403,14 @@
               <td>{{ e.title }}</td>
               <td>{{ e.grade }}</td>
               <td>{{ e.class_name }}</td>
-              <td style="display:flex; gap:6px;">
+              <td style="display:flex; gap:6px; flex-wrap:wrap;">
                 <a href="{{ url_for('dashboard', exam_id=e.id) }}" class="btn btn-sm btn-outline">تحليل</a>
-                {% if role == 'teacher' %}<a href="{{ url_for('take_exam', exam_id=e.id) }}" class="btn btn-sm">معاينة</a>{% endif %}
+                {% if role == 'teacher' %}
+                <a href="{{ url_for('take_exam', exam_id=e.id) }}" class="btn btn-sm">معاينة</a>
+                <form method="POST" action="{{ url_for('delete_exam', exam_id=e.id) }}" style="margin:0;" onsubmit="return confirm('هل أنت متأكد من حذف هذا الاختبار وجميع إجاباته؟')">
+                  <button type="submit" class="btn-sm btn-danger">حذف</button>
+                </form>
+                {% endif %}
               </td>
             </tr>
             {% else %}
