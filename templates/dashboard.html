@@ -36,7 +36,6 @@
         linear-gradient(160deg, #0b3327 0%, #07261d 55%, #051c15 100%);
     }
 
-    /* الشريط العلوي */
     .topbar {
       background: rgba(7, 38, 29, 0.85);
       backdrop-filter: blur(8px);
@@ -168,7 +167,6 @@
       margin: 0;
     }
 
-    /* الجداول */
     .table-wrap {
       overflow-x: auto;
     }
@@ -215,7 +213,6 @@
       border: 1px solid rgba(248, 113, 113, 0.4);
     }
 
-    /* الرسوم البيانية */
     .analytics-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -400,11 +397,28 @@
       <div class="card">
         <h2>📝 إنشاء اختبار تظليل جديد</h2>
         <form method="POST" action="{{ url_for('create_exam') }}" enctype="multipart/form-data">
-          <input type="text" name="title" placeholder="عنوان الاختبار" required>
+          <div style="background: rgba(5, 28, 21, 0.55); border: 1px dashed var(--gold-border); border-radius: 14px; padding: 12px; margin-bottom: 12px;">
+            <label style="display:block; color:var(--gold); font-weight:700; margin-bottom:6px; font-size:13px;">
+              📷 استخراج الأسئلة من صورة (اختياري)
+            </label>
+            <input type="file" id="ocrImageInput" accept="image/*" style="margin-bottom:8px;">
+            <button type="button" onclick="extractQuestionsFromImage()" class="btn-outline btn-sm">
+              ✨ تحويل الصورة إلى أسئلة مكتوبة
+            </button>
+            <span id="ocrStatus" style="display:block; font-size:12px; color:var(--muted); margin-top:6px;"></span>
+          </div>
+
+          <div class="grid">
+            <input type="text" name="title" placeholder="اسم الاختبار" required>
+            <input type="number" id="questionCountInput" name="question_count" min="1" placeholder="عدد الأسئلة (يتحدث تلقائياً)">
+          </div>
+
           <div class="grid">
             <input type="text" name="grade" placeholder="الصف" required>
             <input type="text" name="class_name" placeholder="الفصل" required>
           </div>
+
+          <textarea id="extractedQuestions" name="questions_text" rows="5" placeholder="كل سؤال في سطر (تظهر تلقائياً عند الاستخراج وتعرض مع دوائر التظليل للطالب)..."></textarea>
           <textarea name="answer_key" rows="2" placeholder="مفتاح الإجابة (مثال: أ ب ج د)" required></textarea>
           <textarea name="skills_list" rows="2" placeholder="المهارات (سطر لكل سؤال أو مفصولة بفاصلة)"></textarea>
           <input type="file" name="exam_files" multiple accept=".pdf,.png,.jpg,.jpeg,.webp">
@@ -484,6 +498,40 @@
   {% endif %}
 
 </div>
+
+{% if role == 'teacher' %}
+<script>
+async function extractQuestionsFromImage() {
+  const fileInput = document.getElementById('ocrImageInput');
+  const status = document.getElementById('ocrStatus');
+  const out = document.getElementById('extractedQuestions');
+  const countInput = document.getElementById('questionCountInput');
+
+  if (!fileInput.files.length) {
+    status.textContent = '⚠️ اختر صورة أولاً.';
+    return;
+  }
+
+  status.textContent = '⏳ جاري قراءة الصورة واستخراج الأسئلة...';
+  const formData = new FormData();
+  formData.append('image', fileInput.files[0]);
+
+  try {
+    const res = await fetch('/teacher/extract-image', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!res.ok) {
+      status.textContent = '❌ ' + (data.error || 'حدث خطأ');
+      return;
+    }
+    out.value = data.text;
+    if (data.count) countInput.value = data.count;
+    status.textContent = `✅ تم الاستخراج بنجاح (${data.count} سؤال).`;
+  } catch (err) {
+    status.textContent = '❌ تعذر الاتصال بالسيرفر.';
+  }
+}
+</script>
+{% endif %}
 
 {% if role in ('teacher', 'counselor', 'principal', 'student') %}
 <script>
