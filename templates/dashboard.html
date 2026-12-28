@@ -21,10 +21,7 @@
       --muted: #b7cfc5;
     }
 
-    * {
-      box-sizing: border-box;
-      font-family: 'Tajawal', sans-serif;
-    }
+    * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
 
     body {
       margin: 0;
@@ -51,18 +48,9 @@
       z-index: 20;
     }
 
-    .topbar h1 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--gold);
-    }
+    .topbar h1 { margin: 0; font-size: 18px; font-weight: 800; color: var(--gold); }
 
-    .container {
-      max-width: 1150px;
-      margin: 22px auto;
-      padding: 0 16px 40px;
-    }
+    .container { max-width: 1150px; margin: 22px auto; padding: 0 16px 40px; }
 
     .flash {
       background: var(--gold-soft);
@@ -83,16 +71,11 @@
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
     }
 
-    .card h2 {
-      margin: 0 0 14px;
-      font-size: 17px;
-      color: var(--gold);
-      font-weight: 800;
-    }
+    .card h2 { margin: 0 0 14px; font-size: 17px; color: var(--gold); font-weight: 800; }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 16px;
     }
 
@@ -108,19 +91,14 @@
       outline: none;
     }
 
-    input::placeholder, textarea::placeholder {
-      color: #8fb0a3;
-    }
+    input::placeholder, textarea::placeholder { color: #8fb0a3; }
 
     input:focus, select:focus, textarea:focus {
       border-color: var(--gold);
       background: rgba(5, 28, 21, 0.92);
     }
 
-    select option {
-      background: #0b3327;
-      color: #fff;
-    }
+    select option { background: #0b3327; color: #fff; }
 
     button, .btn {
       width: 100%;
@@ -138,79 +116,37 @@
       transition: opacity 0.2s ease, transform 0.15s ease;
     }
 
-    button:hover, .btn:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-    }
+    button:hover, .btn:hover { opacity: 0.92; transform: translateY(-1px); }
 
-    .btn-success {
-      background: linear-gradient(135deg, #34d399, #10b981);
-      color: #052e22;
-    }
+    .btn-success { background: linear-gradient(135deg, #34d399, #10b981); color: #052e22; }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .btn-outline { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
+    .btn-sm { width: auto; padding: 6px 12px; font-size: 13px; margin: 0; }
 
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.18);
-      color: #fecaca;
-      border: 1px solid rgba(239, 68, 68, 0.45);
-    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border-bottom: 1px solid rgba(217, 182, 107, 0.16); padding: 11px 10px; text-align: right; font-size: 14px; }
+    th { color: var(--gold); font-weight: 700; background: rgba(5, 28, 21, 0.55); }
+    tr:hover td { background: rgba(255, 255, 255, 0.03); }
 
-    .btn-outline {
-      background: transparent;
-      color: var(--gold);
-      border: 1px solid var(--gold);
-    }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge-ok { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); }
+    .badge-off { background: rgba(248, 113, 113, 0.18); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.4); }
 
-    .btn-sm {
-      width: auto;
-      padding: 6px 12px;
-      font-size: 13px;
-      margin: 0;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 8px;
-    }
-
-    th, td {
-      border-bottom: 1px solid rgba(217, 182, 107, 0.16);
-      padding: 11px 10px;
-      text-align: right;
-      font-size: 14px;
-    }
-
-    th {
-      color: var(--gold);
-      font-weight: 700;
+    .ai-box {
       background: rgba(5, 28, 21, 0.55);
+      border: 1px dashed var(--gold-border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
     }
 
-    tr:hover td {
-      background: rgba(255, 255, 255, 0.03);
-    }
-
-    .badge {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
+    .ai-box label {
+      display: block;
+      color: var(--gold);
       font-weight: 700;
-    }
-
-    .badge-ok {
-      background: rgba(52, 211, 153, 0.18);
-      color: #6ee7b7;
-      border: 1px solid rgba(52, 211, 153, 0.4);
-    }
-
-    .badge-off {
-      background: rgba(248, 113, 113, 0.18);
-      color: #fecaca;
-      border: 1px solid rgba(248, 113, 113, 0.4);
+      margin-bottom: 6px;
+      font-size: 13px;
     }
 
     .analytics-grid {
@@ -220,32 +156,10 @@
       margin-top: 14px;
     }
 
-    .chart-card {
-      background: rgba(7, 38, 29, 0.65);
-      border: 1px solid var(--gold-border);
-      border-radius: 18px;
-      padding: 18px;
-    }
-
-    .chart-card h3 {
-      margin: 0 0 12px;
-      font-size: 15px;
-      color: var(--text);
-    }
-
-    .chart-card.full {
-      grid-column: 1 / -1;
-    }
-
-    .chart-box {
-      position: relative;
-      height: 260px;
-    }
-
-    .pie-center-wrap {
-      position: relative;
-      height: 260px;
-    }
+    .chart-card { background: rgba(7, 38, 29, 0.65); border: 1px solid var(--gold-border); border-radius: 18px; padding: 18px; }
+    .chart-card h3 { margin: 0 0 12px; font-size: 15px; color: var(--text); }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-box, .pie-center-wrap { position: relative; height: 260px; }
 
     .pie-center-label {
       position: absolute;
@@ -256,17 +170,8 @@
       pointer-events: none;
     }
 
-    .pie-center-label .num {
-      display: block;
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--gold);
-    }
-
-    .pie-center-label .lbl {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .pie-center-label .num { display: block; font-size: 24px; font-weight: 800; color: var(--gold); }
+    .pie-center-label .lbl { font-size: 12px; color: var(--muted); }
 
     .empty-chart {
       text-align: center;
@@ -340,9 +245,7 @@
         </table>
       </div>
       <div style="margin-top: 14px; text-align: left;">
-        <a href="{{ url_for('admin_backup') }}" class="btn btn-outline btn-sm">
-          💾 تنزيل نسخة احتياطية (JSON)
-        </a>
+        <a href="{{ url_for('admin_backup') }}" class="btn btn-outline btn-sm">💾 تنزيل نسخة احتياطية (JSON)</a>
       </div>
     </div>
   {% endif %}
@@ -407,32 +310,37 @@
       <div class="card">
         <h2>📝 إنشاء اختبار تظليل جديد</h2>
         <form method="POST" action="{{ url_for('create_exam') }}" enctype="multipart/form-data">
-          <div style="background: rgba(5, 28, 21, 0.55); border: 1px dashed var(--gold-border); border-radius: 14px; padding: 12px; margin-bottom: 12px;">
-            <label style="display:block; color:var(--gold); font-weight:700; margin-bottom:6px; font-size:13px;">
-              📷 استخراج الأسئلة من عدة صور (يدعم 20 صورة وأكثر)
-            </label>
-            <input type="file" id="ocrImageInput" accept="image/*" multiple style="margin-bottom:8px;">
-            <button type="button" onclick="extractQuestionsFromImage()" class="btn-outline btn-sm">
-              ✨ تحويل الصور إلى أسئلة مكتوبة
-            </button>
-            <span id="ocrStatus" style="display:block; font-size:12px; color:var(--muted); margin-top:6px;"></span>
-          </div>
-
           <div class="grid">
             <input type="text" name="title" placeholder="اسم الاختبار" required>
-            <input type="number" id="questionCountInput" name="question_count" min="1" placeholder="عدد الأسئلة (يتحدث تلقائياً)">
+            <input type="number" id="questionCountInput" name="question_count" min="1" max="30" value="5" placeholder="عدد الأسئلة">
           </div>
 
           <div class="grid">
-            <input type="text" name="grade" placeholder="الصف" required>
-            <input type="text" name="class_name" placeholder="الفصل" required>
+            <input type="text" id="examGradeInput" name="grade" placeholder="الصف (مثال: السادس)" required>
+            <input type="text" name="class_name" placeholder="الفصل (مثال: أ)" required>
           </div>
 
-          <textarea id="extractedQuestions" name="questions_text" rows="5" placeholder="كل سؤال في سطر (تظهر تلقائياً عند الاستخراج وتعرض مع دوائر التظليل للطالب)..."></textarea>
-          <textarea name="answer_key" rows="2" placeholder="مفتاح الإجابة (مثال: أ ب ج د)" required></textarea>
-          <textarea name="skills_list" rows="2" placeholder="المهارات (سطر لكل سؤال أو مفصولة بفاصلة)"></textarea>
-          <label style="display:block; color:var(--muted); font-size:12px; margin-bottom:4px;">إرفاق صور أو PDF الاختبار (يمكن اختيار 20 صورة أو أكثر):</label>
-          <input type="file" name="exam_files" multiple accept=".pdf,.png,.jpg,.jpeg,.webp">
+          <!-- توليد الأسئلة من الأهداف بالذكاء الاصطناعي -->
+          <div class="ai-box">
+            <label>🎯 توليد أسئلة بالذكاء الاصطناعي من الأهداف / المهارات</label>
+            <textarea id="aiObjectives" rows="3" placeholder="اكتب الأهداف أو المهارات (مثال: العوامل الأولية، القوى والأسس، ترتيب العمليات)..."></textarea>
+            <button type="button" onclick="generateQuestionsFromObjectives()" class="btn-outline btn-sm">
+              ✨ توليد أسئلة من الأهداف
+            </button>
+            <span id="aiGenStatus" style="display:block; font-size:12px; color:var(--muted); margin-top:6px;"></span>
+          </div>
+
+          <textarea id="extractedQuestions" name="questions_text" rows="4" placeholder="الأسئلة (تُعبّأ تلقائياً عند التوليد الذكي — تظهر كل سؤال وتحته دوائره للطالب)..."></textarea>
+          <textarea id="answerKeyInput" name="answer_key" rows="2" placeholder="مفتاح الإجابة (مثال: أ ب ج د)" required></textarea>
+          <textarea id="skillsListInput" name="skills_list" rows="2" placeholder="المهارات (سطر لكل سؤال أو مفصولة بفاصلة)"></textarea>
+
+          <!-- إرفاق ملف PDF أو صور (مسار الورقة فوق والدوائر تحت) -->
+          <div class="ai-box">
+            <label>📎 إرفاق ورقة الاختبار PDF أو صور (اختياري — يدعم 20 صورة وأكثر)</label>
+            <input type="file" name="exam_files" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" style="margin-bottom:4px;">
+            <span style="font-size:12px; color:var(--muted);">عند إرفاق صور أو PDF ستظهر الأسئلة بالأعلى ودوائر التظليل بالأسفل. وعند التوليد النصي بدون ملفات سيظهر كل سؤال وتحته دوائره مباشرة.</span>
+          </div>
+
           <button type="submit" class="btn-success">نشر الاختبار</button>
         </form>
       </div>
@@ -560,49 +468,38 @@
 
 {% if role == 'teacher' %}
 <script>
-async function extractQuestionsFromImage() {
-  const fileInput = document.getElementById('ocrImageInput');
-  const status = document.getElementById('ocrStatus');
-  const out = document.getElementById('extractedQuestions');
-  const countInput = document.getElementById('questionCountInput');
+async function generateQuestionsFromObjectives() {
+  const objectives = document.getElementById('aiObjectives').value.trim();
+  const grade = document.getElementById('examGradeInput').value.trim() || 'المرحلة الابتدائية';
+  const count = parseInt(document.getElementById('questionCountInput').value || '5', 10);
+  const status = document.getElementById('aiGenStatus');
 
-  const files = Array.from(fileInput.files || []);
-  if (!files.length) {
-    status.textContent = '⚠️ اختر صورة أو أكثر أولاً.';
+  if (!objectives) {
+    status.textContent = '⚠️ اكتب الأهداف أو المهارات أولاً.';
     return;
   }
 
-  let allLines = [];
-  let failedCount = 0;
-  let lastError = '';
+  status.textContent = '⏳ جاري توليد الأسئلة بالذكاء الاصطناعي...';
 
-  for (let i = 0; i < files.length; i++) {
-    status.textContent = `⏳ جاري استخراج الصورة ${i + 1} من ${files.length}...`;
-    const formData = new FormData();
-    formData.append('image', files[i]);
-
-    try {
-      const res = await fetch('/teacher/extract-image', { method: 'POST', body: formData });
-      const data = await res.json();
-      if (res.ok && data.text) {
-        const lines = data.text.split('\n').map(l => l.trim()).filter(Boolean);
-        allLines.push(...lines);
-        out.value = allLines.join('\n');
-        countInput.value = allLines.length;
-      } else {
-        failedCount++;
-        if (!lastError) lastError = data.error || `HTTP ${res.status}`;
-      }
-    } catch (err) {
-      failedCount++;
-      if (!lastError) lastError = err.message || 'فشل الاتصال بالسيرفر';
+  try {
+    const res = await fetch('/teacher/generate-questions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ objectives, grade, count })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      status.textContent = '❌ ' + (data.error || 'تعذر التوليد');
+      return;
     }
-  }
 
-  if (allLines.length > 0) {
-    status.textContent = `✅ تم استخراج ${allLines.length} سؤال من ${files.length - failedCount} صورة.` + (failedCount ? ` (تعذرت ${failedCount} صورة: ${lastError})` : '');
-  } else {
-    status.textContent = '❌ تعذر الاستخراج: ' + (lastError || 'سبب غير معروف');
+    document.getElementById('extractedQuestions').value = data.questions_text || '';
+    document.getElementById('answerKeyInput').value = data.answer_key || '';
+    document.getElementById('skillsListInput').value = data.skills_list || '';
+    document.getElementById('questionCountInput').value = data.count || count;
+    status.textContent = `✅ تم توليد ${data.count} أسئلة وتعبئة مفتاح الإجابة والمهارات بنجاح.`;
+  } catch (err) {
+    status.textContent = '❌ فشل الاتصال بالسيرفر: ' + err.message;
   }
 }
 </script>
@@ -617,10 +514,8 @@ async function extractQuestionsFromImage() {
 
   const lineLabels = {{ line_labels | tojson }};
   const lineData = {{ line_data | tojson }};
-
   const barLabels = {{ bar_labels | tojson }};
   const barData = {{ bar_data | tojson }};
-
   const pieData = {{ pie_data | tojson }};
   const totalPie = pieData.reduce((a, b) => a + b, 0);
   const masteryEl = document.getElementById('masteryPercent');
@@ -634,7 +529,6 @@ async function extractQuestionsFromImage() {
     const lineGradient = lineCtx.createLinearGradient(0, 0, 0, 260);
     lineGradient.addColorStop(0, 'rgba(217, 182, 107, 0.35)');
     lineGradient.addColorStop(1, 'rgba(217, 182, 107, 0.02)');
-
     new Chart(lineCtx, {
       type: 'line',
       data: {
@@ -656,17 +550,9 @@ async function extractQuestionsFromImage() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } }
-        },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } } },
         scales: {
-          y: {
-            beginAtZero: true,
-            max: 100,
-            grid: { color: 'rgba(217, 182, 107, 0.12)' },
-            ticks: { callback: (v) => v + '%' }
-          },
+          y: { beginAtZero: true, max: 100, grid: { color: 'rgba(217, 182, 107, 0.12)' }, ticks: { callback: (v) => v + '%' } },
           x: { grid: { display: false } }
         }
       }
@@ -690,17 +576,9 @@ async function extractQuestionsFromImage() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } }
-        },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } } },
         scales: {
-          y: {
-            beginAtZero: true,
-            max: 100,
-            grid: { color: 'rgba(217, 182, 107, 0.12)' },
-            ticks: { callback: (v) => v + '%' }
-          },
+          y: { beginAtZero: true, max: 100, grid: { color: 'rgba(217, 182, 107, 0.12)' }, ticks: { callback: (v) => v + '%' } },
           x: { grid: { display: false } }
         }
       }
@@ -713,12 +591,7 @@ async function extractQuestionsFromImage() {
       type: 'doughnut',
       data: {
         labels: ['متقن', 'يحتاج تعزيز', 'خطة علاجية'],
-        datasets: [{
-          data: pieData,
-          backgroundColor: ['#34d399', '#d9b66b', '#f87171'],
-          borderColor: '#103c2f',
-          borderWidth: 2
-        }]
+        datasets: [{ data: pieData, backgroundColor: ['#34d399', '#d9b66b', '#f87171'], borderColor: '#103c2f', borderWidth: 2 }]
       },
       options: {
         responsive: true,
@@ -726,11 +599,7 @@ async function extractQuestionsFromImage() {
         cutout: '68%',
         plugins: {
           legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, color: '#f8fafc' } },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => ` ${ctx.label}: ${ctx.parsed} (${totalPie ? Math.round((ctx.parsed / totalPie) * 100) : 0}%)`
-            }
-          }
+          tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.parsed} (${totalPie ? Math.round((ctx.parsed / totalPie) * 100) : 0}%)` } }
         }
       }
     });
