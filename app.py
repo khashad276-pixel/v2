@@ -10,7 +10,7 @@ import db
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "baseera-secret-key-change-me")
-ADMIN_PIN = os.environ.get("ADMIN_PIN", "1234")
+ADMIN_PIN = os.environ.get("ADMIN_PIN", "2026")
 
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -264,7 +264,10 @@ def dashboard():
     }
 
     if role == "admin":
-        ctx["stats"] = db.get_admin_stats()
+        try:
+            ctx["stats"] = db.get_admin_stats()
+        except Exception:
+            ctx["stats"] = {}
         ctx["schools"] = conn.execute("SELECT * FROM schools ORDER BY id DESC").fetchall()
 
     elif role == "coordinator":
@@ -595,7 +598,7 @@ def take_exam(exam_id):
 @app.route("/exam/<int:exam_id>/submit", methods=["POST"])
 def submit_exam(exam_id):
     if session.get("role") != "student":
-        return redirect(url_for("dashboard"))
+        return redirect(url_for("portal"))
     conn = db.get_db()
     exam = conn.execute(
         "SELECT * FROM exams WHERE id = ? AND school_id = ?",
