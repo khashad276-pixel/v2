@@ -4,67 +4,278 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>لوحة التحكم | منصة بصيرة</title>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --border: #e2e8f0;
-      --primary: #1d4ed8;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --text: #0f172a;
-      --muted: #64748b;
+      --bg-dark: #07261d;
+      --card: #103c2f;
+      --card-hover: #14493a;
+      --gold: #d9b66b;
+      --gold-soft: rgba(217, 182, 107, 0.14);
+      --gold-border: rgba(217, 182, 107, 0.30);
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --text: #f8fafc;
+      --muted: #b7cfc5;
     }
-    * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Tajawal', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top right, rgba(217, 182, 107, 0.10), transparent 36%),
+        radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.10), transparent 40%),
+        linear-gradient(160deg, #0b3327 0%, #07261d 55%, #051c15 100%);
+    }
+
+    /* الشريط العلوي */
     .topbar {
-      background: #fff; border-bottom: 1px solid var(--border);
-      padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: rgba(7, 38, 29, 0.85);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--gold-border);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    .topbar h1 { margin: 0; font-size: 18px; color: var(--primary); }
-    .container { max-width: 1150px; margin: 20px auto; padding: 0 16px 40px; }
-    .flash { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-weight: 700; }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .container {
+      max-width: 1150px;
+      margin: 22px auto;
+      padding: 0 16px 40px;
+    }
+
+    .flash {
+      background: var(--gold-soft);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 14px rgba(15,23,42,0.04);
+      background: var(--card);
+      border: 1px solid var(--gold-border);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
     }
-    .card h2 { margin: 0 0 14px; font-size: 17px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    input, select, textarea, button {
-      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
-      font-size: 14px; margin-bottom: 10px;
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 17px;
+      color: var(--gold);
+      font-weight: 800;
     }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--gold-border);
+      background: rgba(5, 28, 21, 0.72);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: #8fb0a3;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--gold);
+      background: rgba(5, 28, 21, 0.92);
+    }
+
+    select option {
+      background: #0b3327;
+      color: #fff;
+    }
+
     button, .btn {
-      background: var(--primary); color: #fff; border: none; font-weight: 700;
-      cursor: pointer; text-decoration: none; display: inline-block; text-align: center; padding: 10px 14px; border-radius: 10px;
+      width: 100%;
+      background: linear-gradient(135deg, #e5c985, #c79c4a);
+      color: #07261d;
+      border: none;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+      padding: 11px 14px;
+      border-radius: 12px;
+      transition: opacity 0.2s ease, transform 0.15s ease;
     }
-    .btn-danger { background: var(--danger); }
-    .btn-success { background: var(--success); }
-    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
-    .btn-sm { width: auto; padding: 6px 12px; font-size: 13px; margin: 0; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { border-bottom: 1px solid var(--border); padding: 10px; text-align: right; font-size: 14px; }
-    th { color: var(--muted); font-weight: 700; background: #f8fafc; }
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    .badge-ok { background: #d1fae5; color: #065f46; }
-    .badge-off { background: #fee2e2; color: #991b1b; }
-    .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 14px; }
-    .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
-    .chart-card.full { grid-column: 1 / -1; }
-    .chart-box { position: relative; height: 260px; }
-    .pie-center-wrap { position: relative; height: 260px; }
-    .pie-center-label { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
-    .pie-center-label .num { display: block; font-size: 24px; font-weight: 800; color: var(--success); }
-    .pie-center-label .lbl { font-size: 12px; color: var(--muted); }
+
+    button:hover, .btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #34d399, #10b981);
+      color: #052e22;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+    }
+
+    .btn-sm {
+      width: auto;
+      padding: 6px 12px;
+      font-size: 13px;
+      margin: 0;
+    }
+
+    /* الجداول */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border-bottom: 1px solid rgba(217, 182, 107, 0.16);
+      padding: 11px 10px;
+      text-align: right;
+      font-size: 14px;
+    }
+
+    th {
+      color: var(--gold);
+      font-weight: 700;
+      background: rgba(5, 28, 21, 0.55);
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-ok {
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+
+    .badge-off {
+      background: rgba(248, 113, 113, 0.18);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+    }
+
+    /* الرسوم البيانية */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-top: 14px;
+    }
+
+    .chart-card {
+      background: rgba(7, 38, 29, 0.65);
+      border: 1px solid var(--gold-border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .chart-card h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .chart-card.full {
+      grid-column: 1 / -1;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 260px;
+    }
+
+    .pie-center-wrap {
+      position: relative;
+      height: 260px;
+    }
+
+    .pie-center-label {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .pie-center-label .num {
+      display: block;
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .pie-center-label .lbl {
+      font-size: 12px;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
 
 <div class="topbar">
-  <h1>منصة بصيرة | {{ name }} {% if school_name %}— {{ school_name }} ({{ school_code }}){% endif %}</h1>
+  <h1>🎓 منصة بصيرة | {{ name }} {% if school_name %}— {{ school_name }} ({{ school_code }}){% endif %}</h1>
   <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">تسجيل الخروج</a>
 </div>
 
@@ -77,6 +288,7 @@
     {% endif %}
   {% endwith %}
 
+  <!-- ================== مسؤول المنصة ================== -->
   {% if role == 'admin' %}
     <div class="card">
       <h2>➕ إضافة مدرسة جديدة</h2>
@@ -91,36 +303,39 @@
 
     <div class="card">
       <h2>🏫 المدارس المسجّلة</h2>
-      <table>
-        <thead>
-          <tr><th>اسم المدرسة</th><th>كود المدرسة</th><th>رمز المنسق</th><th>الحالة</th><th>إجراءات</th></tr>
-        </thead>
-        <tbody>
-          {% for s in schools %}
-          <tr>
-            <td>{{ s.name }}</td>
-            <td><strong>{{ s.code }}</strong></td>
-            <td>{{ s.coordinator_pin }}</td>
-            <td>
-              {% if s.is_active %}<span class="badge badge-ok">مفعّلة</span>{% else %}<span class="badge badge-off">موقوفة</span>{% endif %}
-            </td>
-            <td style="display:flex; gap:6px;">
-              <form method="POST" action="{{ url_for('toggle_school', school_id=s.id) }}" style="margin:0;">
-                <button type="submit" class="btn-sm btn-outline">{% if s.is_active %}إيقاف{% else %}تفعيل{% endif %}</button>
-              </form>
-              <form method="POST" action="{{ url_for('delete_school', school_id=s.id) }}" style="margin:0;" onsubmit="return confirm('حذف المدرسة؟')">
-                <button type="submit" class="btn-sm btn-danger">حذف</button>
-              </form>
-            </td>
-          </tr>
-          {% else %}
-          <tr><td colspan="5">لا توجد مدارس مسجلة بعد.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>اسم المدرسة</th><th>كود المدرسة</th><th>رمز المنسق</th><th>الحالة</th><th>إجراءات</th></tr>
+          </thead>
+          <tbody>
+            {% for s in schools %}
+            <tr>
+              <td>{{ s.name }}</td>
+              <td><strong style="color:var(--gold);">{{ s.code }}</strong></td>
+              <td>{{ s.coordinator_pin }}</td>
+              <td>
+                {% if s.is_active %}<span class="badge badge-ok">مفعّلة</span>{% else %}<span class="badge badge-off">موقوفة</span>{% endif %}
+              </td>
+              <td style="display:flex; gap:6px;">
+                <form method="POST" action="{{ url_for('toggle_school', school_id=s.id) }}" style="margin:0;">
+                  <button type="submit" class="btn-sm btn-outline">{% if s.is_active %}إيقاف{% else %}تفعيل{% endif %}</button>
+                </form>
+                <form method="POST" action="{{ url_for('delete_school', school_id=s.id) }}" style="margin:0;" onsubmit="return confirm('حذف المدرسة؟')">
+                  <button type="submit" class="btn-sm btn-danger">حذف</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="color:var(--muted);">لا توجد مدارس مسجلة بعد.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   {% endif %}
 
+  <!-- ================== منسق نافس ================== -->
   {% if role == 'coordinator' %}
     <div class="card">
       <h2>➕ إضافة عضو جديد لفريق المدرسة</h2>
@@ -139,28 +354,31 @@
 
     <div class="card">
       <h2>👥 فريق العمل</h2>
-      <table>
-        <thead><tr><th>الاسم</th><th>الدور</th><th>رمز الدخول</th><th>إجراء</th></tr></thead>
-        <tbody>
-          {% for u in team %}
-          <tr>
-            <td>{{ u.name }}</td>
-            <td>{{ u.role }}</td>
-            <td><strong>{{ u.pin }}</strong></td>
-            <td>
-              <form method="POST" action="{{ url_for('delete_team_member', user_id=u.id) }}" style="margin:0;">
-                <button type="submit" class="btn-sm btn-danger">حذف</button>
-              </form>
-            </td>
-          </tr>
-          {% else %}
-          <tr><td colspan="4">لا يوجد أعضاء بعد.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>الاسم</th><th>الدور</th><th>رمز الدخول</th><th>إجراء</th></tr></thead>
+          <tbody>
+            {% for u in team %}
+            <tr>
+              <td>{{ u.name }}</td>
+              <td>{{ u.role }}</td>
+              <td><strong style="color:var(--gold);">{{ u.pin }}</strong></td>
+              <td>
+                <form method="POST" action="{{ url_for('delete_team_member', user_id=u.id) }}" style="margin:0;">
+                  <button type="submit" class="btn-sm btn-danger">حذف</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="color:var(--muted);">لا يوجد أعضاء بعد.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   {% endif %}
 
+  <!-- ================== المعلم / الموجه / المدير ================== -->
   {% if role in ('teacher', 'counselor', 'principal') %}
     {% if role == 'teacher' %}
     <div class="grid">
@@ -193,57 +411,61 @@
 
     <div class="card">
       <h2>📚 الاختبارات ({{ exams|length }})</h2>
-      <table>
-        <thead><tr><th>العنوان</th><th>الصف</th><th>الفصل</th><th>عرض</th></tr></thead>
-        <tbody>
-          {% for e in exams %}
-          <tr>
-            <td>{{ e.title }}</td>
-            <td>{{ e.grade }}</td>
-            <td>{{ e.class_name }}</td>
-            <td>
-              <a href="{{ url_for('dashboard', exam_id=e.id) }}" class="btn btn-sm btn-outline">تحليل</a>
-              {% if role == 'teacher' %}<a href="{{ url_for('take_exam', exam_id=e.id) }}" class="btn btn-sm">معاينة</a>{% endif %}
-            </td>
-          </tr>
-          {% else %}
-          <tr><td colspan="4">لا توجد اختبارات بعد.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>العنوان</th><th>الصف</th><th>الفصل</th><th>عرض</th></tr></thead>
+          <tbody>
+            {% for e in exams %}
+            <tr>
+              <td>{{ e.title }}</td>
+              <td>{{ e.grade }}</td>
+              <td>{{ e.class_name }}</td>
+              <td style="display:flex; gap:6px;">
+                <a href="{{ url_for('dashboard', exam_id=e.id) }}" class="btn btn-sm btn-outline">تحليل</a>
+                {% if role == 'teacher' %}<a href="{{ url_for('take_exam', exam_id=e.id) }}" class="btn btn-sm">معاينة</a>{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="color:var(--muted);">لا توجد اختبارات بعد.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   {% endif %}
 
+  <!-- ================== الطالب ================== -->
   {% if role == 'student' %}
     <div class="card">
       <h2>⏳ الاختبارات المتاحة</h2>
       {% for e in pending_exams %}
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid rgba(217,182,107,0.16);">
           <strong>{{ e.title }}</strong>
           <a href="{{ url_for('take_exam', exam_id=e.id) }}" class="btn btn-sm">بدء الاختبار</a>
         </div>
       {% else %}
-        <p>لا توجد اختبارات متاحة حالياً.</p>
+        <p style="color:var(--muted);">لا توجد اختبارات متاحة حالياً.</p>
       {% endfor %}
     </div>
   {% endif %}
 
+  <!-- ================== الرسوم البيانية الـ 3 ================== -->
   {% if role in ('teacher', 'counselor', 'principal', 'student') %}
   <div class="card">
     <h2>📊 لوحة تحليل الأداء والنتائج</h2>
     <div class="analytics-grid">
       <div class="chart-card full">
-        <h3 style="margin:0 0 10px; font-size:15px;">📈 تطور متوسط الأداء عبر الاختبارات</h3>
+        <h3>📈 تطور متوسط الأداء عبر الاختبارات</h3>
         <div class="chart-box"><canvas id="lineChart"></canvas></div>
       </div>
 
       <div class="chart-card">
-        <h3 style="margin:0 0 10px; font-size:15px;">📊 مقارنة الأداء بين الفصول / المهارات</h3>
+        <h3>📊 مقارنة الأداء بين الفصول / المهارات</h3>
         <div class="chart-box"><canvas id="barChart"></canvas></div>
       </div>
 
       <div class="chart-card">
-        <h3 style="margin:0 0 10px; font-size:15px;">🥧 توزيع مستويات الطلاب</h3>
+        <h3>🥧 توزيع مستويات الطلاب</h3>
         <div class="pie-center-wrap">
           <canvas id="pieChart"></canvas>
           <div class="pie-center-label">
@@ -261,7 +483,7 @@
 {% if role in ('teacher', 'counselor', 'principal', 'student') %}
 <script>
   Chart.defaults.font.family = "'Tajawal', sans-serif";
-  Chart.defaults.color = '#475569';
+  Chart.defaults.color = '#d1e5dc';
 
   const lineLabels = {{ (line_labels if line_labels else ['الاختبار 1', 'الاختبار 2', 'الاختبار 3', 'الاختبار 4']) | tojson }};
   const lineData = {{ (line_data if line_data else [62, 70, 78, 86]) | tojson }};
@@ -275,8 +497,8 @@
 
   const lineCtx = document.getElementById('lineChart').getContext('2d');
   const lineGradient = lineCtx.createLinearGradient(0, 0, 0, 260);
-  lineGradient.addColorStop(0, 'rgba(29, 78, 216, 0.25)');
-  lineGradient.addColorStop(1, 'rgba(29, 78, 216, 0.01)');
+  lineGradient.addColorStop(0, 'rgba(217, 182, 107, 0.35)');
+  lineGradient.addColorStop(1, 'rgba(217, 182, 107, 0.02)');
 
   new Chart(lineCtx, {
     type: 'line',
@@ -285,21 +507,33 @@
       datasets: [{
         label: 'متوسط الدرجات (%)',
         data: lineData,
-        borderColor: '#1d4ed8',
+        borderColor: '#d9b66b',
         borderWidth: 3,
         backgroundColor: lineGradient,
         fill: true,
         tension: 0.4,
         pointRadius: 5,
-        pointBackgroundColor: '#fff',
-        pointBorderColor: '#1d4ed8',
+        pointBackgroundColor: '#07261d',
+        pointBorderColor: '#d9b66b',
         pointBorderWidth: 2.5
       }]
     },
     options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } } },
-      scales: { y: { beginAtZero: true, max: 100, ticks: { callback: (v) => v + '%' } }, x: { grid: { display: false } } }
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          grid: { color: 'rgba(217, 182, 107, 0.12)' },
+          ticks: { callback: (v) => v + '%' }
+        },
+        x: { grid: { display: false } }
+      }
     }
   });
 
@@ -310,14 +544,27 @@
       datasets: [{
         label: 'نسبة الإتقان (%)',
         data: barData,
-        backgroundColor: barData.map(v => v >= 85 ? '#10b981' : (v >= 70 ? '#1d4ed8' : '#f59e0b')),
-        borderRadius: 10, maxBarThickness: 48
+        backgroundColor: barData.map(v => v >= 85 ? '#34d399' : (v >= 70 ? '#d9b66b' : '#f87171')),
+        borderRadius: 10,
+        maxBarThickness: 48
       }]
     },
     options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } } },
-      scales: { y: { beginAtZero: true, max: 100, ticks: { callback: (v) => v + '%' } }, x: { grid: { display: false } } }
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y}%` } }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          grid: { color: 'rgba(217, 182, 107, 0.12)' },
+          ticks: { callback: (v) => v + '%' }
+        },
+        x: { grid: { display: false } }
+      }
     }
   });
 
@@ -325,13 +572,24 @@
     type: 'doughnut',
     data: {
       labels: ['متقن', 'يحتاج تعزيز', 'خطة علاجية'],
-      datasets: [{ data: pieData, backgroundColor: ['#10b981', '#f59e0b', '#ef4444'], borderWidth: 0 }]
+      datasets: [{
+        data: pieData,
+        backgroundColor: ['#34d399', '#d9b66b', '#f87171'],
+        borderColor: '#103c2f',
+        borderWidth: 2
+      }]
     },
     options: {
-      responsive: true, maintainAspectRatio: false, cutout: '68%',
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '68%',
       plugins: {
-        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14 } },
-        tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.parsed} (${totalPie ? Math.round((ctx.parsed / totalPie) * 100) : 0}%)` } }
+        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, color: '#f8fafc' } },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => ` ${ctx.label}: ${ctx.parsed} (${totalPie ? Math.round((ctx.parsed / totalPie) * 100) : 0}%)`
+          }
+        }
       }
     }
   });
