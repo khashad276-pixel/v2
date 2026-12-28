@@ -56,27 +56,27 @@ def make_unique_pin(conn, table, school_id, length=4):
 
 
 def call_gemini(api_key, payload):
-    """جلب الموديلات المتاحة فعلياً على مفتاح API وتجربتها تلقائياً."""
+    """جلب الموديلات المتاحة فعلياً مع تفضيل الموديلات المستقرة ومهلة سريعة."""
     available_models = []
     try:
         list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
-        with urllib.request.urlopen(list_url, timeout=15) as lresp:
+        with urllib.request.urlopen(list_url, timeout=10) as lresp:
             ldata = json.loads(lresp.read().decode("utf-8"))
         for m in ldata.get("models", []):
             if "generateContent" in m.get("supportedGenerationMethods", []):
                 mname = m.get("name", "").replace("models/", "")
-                if "flash" in mname:
+                if "2.5-flash" in mname and "lite" not in mname:
                     available_models.insert(0, mname)
-                else:
+                elif "flash" in mname:
                     available_models.append(mname)
     except Exception as e:
-        return None, None, f"تعذر قراءة قائمة الموديلات من المفتاح: {e}"
+        return None, None, f"تعذر قراءة قائمة الموديلات: {e}"
 
     if not available_models:
-        return None, None, "لا توجد موديلات متاحة على هذا المفتاح."
+        return None, None, "لا توجد موديلات flash متاحة على هذا المفتاح."
 
     last_err = ""
-    for model_name in available_models[:5]:
+    for model_name in available_models[:3]:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
         req = urllib.request.Request(
             url,
@@ -85,7 +85,7 @@ def call_gemini(api_key, payload):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 res = json.loads(resp.read().decode("utf-8"))
             text = res["candidates"][0]["content"]["parts"][0]["text"].strip()
             return text, model_name, None
