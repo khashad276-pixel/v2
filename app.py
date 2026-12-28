@@ -56,8 +56,9 @@ def make_unique_pin(conn, table, school_id, length=4):
 
 
 def call_gemini(api_key, payload):
-    """جلب الموديلات المتاحة فعلياً مع تفضيل الموديلات المستقرة ومهلة سريعة."""
+    """جلب موديلات النصوص فقط (استبعاد الصوت والصور) مع تفضيل 2.5-flash."""
     available_models = []
+    skip_words = ("tts", "image", "audio", "embedding", "imagen", "veo", "aqa", "thinking")
     try:
         list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
         with urllib.request.urlopen(list_url, timeout=10) as lresp:
@@ -65,7 +66,11 @@ def call_gemini(api_key, payload):
         for m in ldata.get("models", []):
             if "generateContent" in m.get("supportedGenerationMethods", []):
                 mname = m.get("name", "").replace("models/", "")
-                if "2.5-flash" in mname and "lite" not in mname:
+                if any(w in mname.lower() for w in skip_words):
+                    continue
+                if mname == "gemini-2.5-flash":
+                    available_models.insert(0, mname)
+                elif "2.5-flash" in mname and "lite" not in mname:
                     available_models.insert(0, mname)
                 elif "flash" in mname:
                     available_models.append(mname)
@@ -73,7 +78,7 @@ def call_gemini(api_key, payload):
         return None, None, f"تعذر قراءة قائمة الموديلات: {e}"
 
     if not available_models:
-        return None, None, "لا توجد موديلات flash متاحة على هذا المفتاح."
+        return None, None, "لا توجد موديلات نصوص flash متاحة على هذا المفتاح."
 
     last_err = ""
     for model_name in available_models[:3]:
@@ -85,7 +90,7 @@ def call_gemini(api_key, payload):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with urllib.request.urlopen(req, timeout=15) as resp:
                 res = json.loads(resp.read().decode("utf-8"))
             text = res["candidates"][0]["content"]["parts"][0]["text"].strip()
             return text, model_name, None
