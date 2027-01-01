@@ -21,6 +21,25 @@ app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50MB
 db.init_db()
 
 
+def ensure_exam_columns():
+    """إضافة أعمدة subject و exam_type تلقائياً لجدول exams إن لم تكن موجودة."""
+    conn = db.get_db()
+    for col_def in (
+        "ALTER TABLE exams ADD COLUMN subject TEXT DEFAULT ''",
+        "ALTER TABLE exams ADD COLUMN exam_type TEXT DEFAULT 'regular'",
+        "ALTER TABLE exams ADD COLUMN created_at TEXT DEFAULT CURRENT_TIMESTAMP",
+    ):
+        try:
+            conn.execute(col_def)
+            conn.commit()
+        except Exception:
+            pass
+    conn.close()
+
+
+ensure_exam_columns()
+
+
 def clear_session():
     session.clear()
 
@@ -39,6 +58,23 @@ def to_hindi_digits(text):
         return ""
     trans = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
     return str(text).translate(trans)
+
+
+def safe_get(row, key, default=""):
+    try:
+        val = row[key]
+        return val if val is not None else default
+    except Exception:
+        return default
+
+
+def exam_type_label(exam_type):
+    labels = {
+        "pre_comprehensive": "قبلي شامل",
+        "post_comprehensive": "بعدي شامل",
+        "regular": "تدريبي / صفي",
+    }
+    return labels.get(exam_type or "regular", "تدريبي / صفي")
 
 
 def make_unique_school_code(conn):
@@ -302,6 +338,136 @@ def analyze_exam(conn, exam_row):
     }
 
 
+def build_teacher_class_skills(conn, school_id, teacher_id=None):
+    """بناء خريطة المهارات والأسئلة لكل صف/فصل على حدة دون خلط."""
+    if teacher_id:
+        exams = conn.execute(
+            "SELECT * FROM exams WHERE school_id = ? AND teacher_id = ? ORDER BY grade, class_name, id DESC",
+            (school_id, teacher_id),
+        ).fetchall()
+    else:
+        exams = conn.execute(
+            "SELECT * FROM exams WHERE school_id = ? ORDER BY grade, class_name, id DESC",
+            (school_id,),
+        ).fetchall()
+
+    classes_map = {}
+    for e in exams:
+        grade = e["grade"]
+        class_name = e["class_name"]
+        key = f"{grade} - {class_name}"
+        if key not in classes_map:
+            classes_map[key] = {
+                "grade": grade,
+                "class_name": class_name,
+                "skills": {},
+            }
+
+        questions = json.loads(e["questions_json"] or "[]")
+        subs = conn.execute(
+            "SELECT answers_json FROM submissions WHERE exam_id = ?", (e["id"],)
+        ).fetchall()
+
+        for idx, q in enumerate(questions, start=1):
+            sk = (q.get("skill") or "مهارة عامة").strip()
+            sk_entry = classes_map[key]["skills"].setdefault(sk, {
+                "skill": sk,
+                "questions": [],
+                "ok": 0,
+                "all": 0,
+            })
+            ok_cnt = 0
+            all_cnt = 0
+            for sub in subs:
+                ans = json.loads(sub["answers_json"] or "{}")
+                all_cnt += 1
+                if ans.get(str(idx)) == q.get("answer"):
+                    ok_cnt += 1
+            sk_entry["ok"] += ok_cnt
+            sk_entry["all"] += all_cnt
+            sk_entry["questions"].append({
+                "exam_id": e["id"],
+                "exam_title": e["title"],
+                "subject": safe_get(e, "subject", ""),
+                "num": idx,
+                "text": q.get("text", f"السؤال رقم {idx}"),
+                "answer": q.get("answer", ""),
+                "pct": round((ok_cnt / all_cnt) * 100) if all_cnt else None,
+            })
+
+    result = []
+    for key, val in classes_map.items():
+        skills_list = []
+        for sk_name, sk_data in val["skills"].items():
+            pct = round((sk_data["ok"] / sk_data["all"]) * 100) if sk_data["all"] else None
+            skills_list.append({
+                "skill": sk_name,
+                "pct": pct,
+                "questions": sk_data["questions"],
+            })
+        result.append({
+            "key": key,
+            "grade": val["grade"],
+            "class_name": val["class_name"],
+            "skills": skills_list,
+        })
+    return result
+
+
+def fetch_exams_with_meta(conn, school_id, teacher_id=None, grade_filter="", subject_filter=""):
+    """جلب الاختبارات مع اسم المعلم والمادة ونوع الاختبار."""
+    sql = """
+        SELECT e.*, COALESCE(u.name, 'الإدارة / غير محدد') AS teacher_name
+        FROM exams e
+        LEFT JOIN users u ON u.id = e.teacher_id
+        WHERE e.school_id = ?
+    """
+    params = [school_id]
+    if teacher_id:
+        sql += " AND e.teacher_id = ?"
+        params.append(teacher_id)
+    if grade_filter:
+        sql += " AND e.grade = ?"
+        params.append(grade_filter)
+    if subject_filter:
+        sql += " AND COALESCE(e.subject, '') = ?"
+        params.append(subject_filter)
+    sql += " ORDER BY e.id DESC"
+    return conn.execute(sql, tuple(params)).fetchall()
+
+
+def build_analytics_bundle(conn, exams, selected_id=None):
+    selected_exam = (
+        next((e for e in exams if e["id"] == selected_id), None)
+        if selected_id else (exams[0] if exams else None)
+    )
+    analysis = analyze_exam(conn, selected_exam) if selected_exam else None
+
+    line_labels, line_data = [], []
+    for e in reversed(exams):
+        row = conn.execute(
+            "SELECT AVG(CASE WHEN total_questions > 0 THEN (score * 100.0 / total_questions) ELSE 0 END) AS avg_pct FROM submissions WHERE exam_id = ?",
+            (e["id"],),
+        ).fetchone()
+        avg_val = round(row["avg_pct"]) if row and row["avg_pct"] is not None else 0
+        line_labels.append(e["title"])
+        line_data.append(avg_val)
+
+    bar_labels, bar_data = [], []
+    if analysis and analysis["group_skills"]:
+        bar_labels = [s["skill"] for s in analysis["group_skills"]]
+        bar_data = [s["pct"] for s in analysis["group_skills"]]
+
+    pie_data = [0, 0, 0]
+    if analysis and analysis["student_reports"]:
+        mastered = sum(1 for r in analysis["student_reports"] if r["pct"] >= 75)
+        needs_boost = sum(1 for r in analysis["student_reports"] if 60 <= r["pct"] < 75)
+        remedial = sum(1 for r in analysis["student_reports"] if r["pct"] < 60)
+        pie_data = [mastered, needs_boost, remedial]
+
+    return analysis, line_labels, line_data, bar_labels, bar_data, pie_data
+
+
 @app.route("/dashboard")
 def dashboard():
     role = session.get("role")
@@ -317,6 +483,8 @@ def dashboard():
         "bar_labels": [],
         "bar_data": [],
         "pie_data": [0, 0, 0],
+        "can_print": role in ("coordinator", "principal", "teacher", "counselor"),
+        "exam_type_label": exam_type_label,
     }
 
     if role == "admin":
@@ -334,6 +502,61 @@ def dashboard():
             "SELECT * FROM users WHERE school_id = ? ORDER BY id DESC", (school_id,)
         ).fetchall()
 
+        # فلاتر التحليل للمنسق (الصف، المعلم، المادة)
+        filter_grade = request.args.get("grade", "").strip()
+        filter_teacher_id = request.args.get("teacher_id", type=int)
+        filter_subject = request.args.get("subject", "").strip()
+        selected_id = request.args.get("exam_id", type=int)
+
+        all_exams = fetch_exams_with_meta(conn, school_id)
+        ctx["filter_grades"] = sorted({e["grade"] for e in all_exams if e["grade"]})
+        ctx["filter_subjects"] = sorted({safe_get(e, "subject", "") for e in all_exams if safe_get(e, "subject", "")})
+        ctx["filter_teachers"] = [u for u in ctx["team"] if u["role"] == "teacher"]
+        ctx["selected_grade"] = filter_grade
+        ctx["selected_teacher_id"] = filter_teacher_id
+        ctx["selected_subject"] = filter_subject
+
+        exams = fetch_exams_with_meta(
+            conn, school_id,
+            teacher_id=filter_teacher_id,
+            grade_filter=filter_grade,
+            subject_filter=filter_subject,
+        )
+        ctx["exams"] = exams
+        ctx["all_exams_log"] = all_exams
+
+        # ملخص تحليلي لكل اختبار (اسم الصف، اسم المعلم، المادة، المتوسط، عدد المختبرين)
+        coordinator_summary = []
+        for e in exams:
+            row = conn.execute(
+                """SELECT COUNT(*) AS cnt,
+                          AVG(CASE WHEN total_questions > 0 THEN (score * 100.0 / total_questions) ELSE 0 END) AS avg_pct
+                   FROM submissions WHERE exam_id = ?""",
+                (e["id"],),
+            ).fetchone()
+            coordinator_summary.append({
+                "id": e["id"],
+                "title": e["title"],
+                "grade": e["grade"],
+                "class_name": e["class_name"],
+                "teacher_name": safe_get(e, "teacher_name", "—"),
+                "subject": safe_get(e, "subject", "—") or "—",
+                "exam_type": exam_type_label(safe_get(e, "exam_type", "regular")),
+                "count": row["cnt"] if row else 0,
+                "avg_pct": round(row["avg_pct"]) if row and row["avg_pct"] is not None else 0,
+            })
+        ctx["coordinator_summary"] = coordinator_summary
+
+        analysis, line_labels, line_data, bar_labels, bar_data, pie_data = build_analytics_bundle(
+            conn, exams, selected_id
+        )
+        ctx["analysis"] = analysis
+        ctx["line_labels"] = line_labels
+        ctx["line_data"] = line_data
+        ctx["bar_labels"] = bar_labels
+        ctx["bar_data"] = bar_data
+        ctx["pie_data"] = pie_data
+
     elif role in ("teacher", "counselor", "principal"):
         school_id = session["school_id"]
         ctx["school_name"] = session["school_name"]
@@ -342,37 +565,35 @@ def dashboard():
             "SELECT * FROM students WHERE school_id = ? ORDER BY grade, class_name, name",
             (school_id,),
         ).fetchall()
-        exams = conn.execute(
-            "SELECT * FROM exams WHERE school_id = ? ORDER BY id DESC", (school_id,)
-        ).fetchall()
+
+        if role == "teacher":
+            exams = fetch_exams_with_meta(conn, school_id, teacher_id=session.get("user_id"))
+            ctx["teacher_class_skills"] = build_teacher_class_skills(
+                conn, school_id, teacher_id=session.get("user_id")
+            )
+        else:
+            exams = fetch_exams_with_meta(conn, school_id)
+
         ctx["exams"] = exams
 
-        selected_id = request.args.get("exam_id", type=int)
-        selected_exam = next((e for e in exams if e["id"] == selected_id), None) if selected_id else (exams[0] if exams else None)
-        analysis = analyze_exam(conn, selected_exam) if selected_exam else None
-        ctx["analysis"] = analysis
+        # سجل خاص بالمدير يحفظ فيه كل الاختبارات
+        if role == "principal":
+            ctx["principal_exam_log"] = exams
 
-        line_labels, line_data = [], []
-        for e in reversed(exams):
-            row = conn.execute(
-                "SELECT AVG(CASE WHEN total_questions > 0 THEN (score * 100.0 / total_questions) ELSE 0 END) AS avg_pct FROM submissions WHERE exam_id = ?",
-                (e["id"],),
-            ).fetchone()
-            avg_val = round(row["avg_pct"]) if row and row["avg_pct"] is not None else 0
-            line_labels.append(e["title"])
-            line_data.append(avg_val)
-        ctx["line_labels"] = line_labels
-        ctx["line_data"] = line_data
-
-        if analysis and analysis["group_skills"]:
-            ctx["bar_labels"] = [s["skill"] for s in analysis["group_skills"]]
-            ctx["bar_data"] = [s["pct"] for s in analysis["group_skills"]]
-
-        if analysis and analysis["student_reports"]:
-            mastered = sum(1 for r in analysis["student_reports"] if r["pct"] >= 75)
-            needs_boost = sum(1 for r in analysis["student_reports"] if 60 <= r["pct"] < 75)
-            remedial = sum(1 for r in analysis["student_reports"] if r["pct"] < 60)
-            ctx["pie_data"] = [mastered, needs_boost, remedial]
+        # النتائج التفصيلية تنعكس لدى الموجه والمعلم فقط
+        if role in ("teacher", "counselor"):
+            selected_id = request.args.get("exam_id", type=int)
+            analysis, line_labels, line_data, bar_labels, bar_data, pie_data = build_analytics_bundle(
+                conn, exams, selected_id
+            )
+            ctx["analysis"] = analysis
+            ctx["line_labels"] = line_labels
+            ctx["line_data"] = line_data
+            ctx["bar_labels"] = bar_labels
+            ctx["bar_data"] = bar_data
+            ctx["pie_data"] = pie_data
+        else:
+            ctx["analysis"] = None
 
     elif role == "student":
         school_id = session["school_id"]
@@ -415,6 +636,120 @@ def dashboard():
 
     conn.close()
     return render_template("dashboard.html", **ctx)
+
+
+@app.route("/api/teacher/class-skills")
+def api_teacher_class_skills():
+    """إرجاع مهارات وأسئلة كل صف/فصل على حدة للمعلم."""
+    if session.get("role") != "teacher":
+        return jsonify({"error": "غير مصرح"}), 403
+    conn = db.get_db()
+    data = build_teacher_class_skills(conn, session["school_id"], session.get("user_id"))
+    conn.close()
+    return jsonify({"classes": data})
+
+
+@app.route("/api/coordinator/analytics")
+def api_coordinator_analytics():
+    """إرجاع التحليلات الشاملة للمنسق بأسماء الصفوف والمعلمين والمواد."""
+    if session.get("role") != "coordinator":
+        return jsonify({"error": "غير مصرح"}), 403
+    school_id = session["school_id"]
+    filter_grade = request.args.get("grade", "").strip()
+    filter_teacher_id = request.args.get("teacher_id", type=int)
+    filter_subject = request.args.get("subject", "").strip()
+
+    conn = db.get_db()
+    exams = fetch_exams_with_meta(
+        conn, school_id,
+        teacher_id=filter_teacher_id,
+        grade_filter=filter_grade,
+        subject_filter=filter_subject,
+    )
+    items = []
+    for e in exams:
+        row = conn.execute(
+            """SELECT COUNT(*) AS cnt,
+                      AVG(CASE WHEN total_questions > 0 THEN (score * 100.0 / total_questions) ELSE 0 END) AS avg_pct
+               FROM submissions WHERE exam_id = ?""",
+            (e["id"],),
+        ).fetchone()
+        items.append({
+            "id": e["id"],
+            "title": e["title"],
+            "grade": e["grade"],
+            "class_name": e["class_name"],
+            "teacher_name": safe_get(e, "teacher_name", "—"),
+            "subject": safe_get(e, "subject", "—") or "—",
+            "exam_type": exam_type_label(safe_get(e, "exam_type", "regular")),
+            "submissions_count": row["cnt"] if row else 0,
+            "avg_pct": round(row["avg_pct"]) if row and row["avg_pct"] is not None else 0,
+        })
+    conn.close()
+    return jsonify({"items": items})
+
+
+@app.route("/exam/<int:exam_id>/print")
+def print_exam_report(exam_id):
+    """صفحة طباعة التقرير قابلة للطباعة للمنسق والمدير والمعلم والموجه."""
+    role = session.get("role")
+    if role not in ("coordinator", "principal", "teacher", "counselor"):
+        return redirect(url_for("portal"))
+    conn = db.get_db()
+    exam = conn.execute(
+        """SELECT e.*, COALESCE(u.name, 'الإدارة / غير محدد') AS teacher_name
+           FROM exams e
+           LEFT JOIN users u ON u.id = e.teacher_id
+           WHERE e.id = ? AND e.school_id = ?""",
+        (exam_id, session["school_id"]),
+    ).fetchone()
+    if not exam:
+        conn.close()
+        flash("الاختبار غير موجود.")
+        return redirect(url_for("dashboard"))
+    analysis = analyze_exam(conn, exam)
+    conn.close()
+
+    rows_html = ""
+    for r in analysis["student_reports"]:
+        rows_html += (
+            f"<tr><td>{r['name']}</td><td>{r['grade']} - {r['class_name']}</td>"
+            f"<td>{r['score']} / {r['total']}</td><td>{r['pct']}%</td>"
+            f"<td>{'، '.join(r['strengths']) or '—'}</td>"
+            f"<td>{'، '.join(r['weaknesses']) or '—'}</td></tr>"
+        )
+    if not rows_html:
+        rows_html = "<tr><td colspan='6' style='text-align:center;'>لا توجد إجابات طلاب مسجلة بعد.</td></tr>"
+
+    html = f"""<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>طباعة تقرير: {exam['title']}</title>
+<style>
+  body {{ font-family: system-ui, sans-serif; padding: 24px; color: #0f172a; }}
+  h1 {{ margin: 0 0 8px; font-size: 22px; }}
+  .meta {{ color: #475569; margin-bottom: 16px; font-size: 14px; }}
+  table {{ width: 100%; border-collapse: collapse; margin-top: 12px; }}
+  th, td {{ border: 1px solid #cbd5e1; padding: 8px; text-align: right; font-size: 13px; }}
+  th {{ background: #f1f5f9; }}
+  .no-print {{ margin-bottom: 16px; }}
+  @media print {{ .no-print {{ display: none; }} }}
+</style></head><body>
+  <div class="no-print"><button onclick="window.print()" style="padding:8px 16px;cursor:pointer;">طباعة التقرير</button></div>
+  <h1>تقرير اختبار: {exam['title']}</h1>
+  <div class="meta">
+    المدرسة: {session.get('school_name', '')} |
+    الصف: {exam['grade']} - {exam['class_name']} |
+    المادة: {safe_get(exam, 'subject', '—') or '—'} |
+    المعلم: {safe_get(exam, 'teacher_name', '—')} |
+    النوع: {exam_type_label(safe_get(exam, 'exam_type', 'regular'))} |
+    المتوسط: {analysis['avg_pct']}%
+  </div>
+  <table>
+    <thead><tr><th>اسم الطالب</th><th>الصف والفصل</th><th>الدرجة</th><th>النسبة</th><th>نقاط القوة</th><th>المهارات المحتاجة لدعم</th></tr></thead>
+    <tbody>{rows_html}</tbody>
+  </table>
+</body></html>"""
+    return Response(html, mimetype="text/html; charset=utf-8")
 
 
 @app.route("/admin/school/create", methods=["POST"])
@@ -599,7 +934,7 @@ def delete_student(student_id):
 
 @app.route("/teacher/extract-image", methods=["POST"])
 def extract_image():
-    if session.get("role") != "teacher":
+    if session.get("role") not in ("teacher", "principal"):
         return jsonify({"error": "غير مصرح"}), 403
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -645,7 +980,7 @@ def extract_image():
 @app.route("/teacher/generate-questions", methods=["POST"])
 def generate_questions():
     """توليد أسئلة اختيار من متعدد بالذكاء الاصطناعي بناءً على الأهداف/المهارات."""
-    if session.get("role") != "teacher":
+    if session.get("role") not in ("teacher", "principal"):
         return jsonify({"error": "غير مصرح"}), 403
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -715,15 +1050,29 @@ def generate_questions():
 
 
 @app.route("/teacher/exam/create", methods=["POST"])
+@app.route("/principal/exam/create", methods=["POST"])
 def create_exam():
-    if session.get("role") != "teacher":
+    role = session.get("role")
+    if role not in ("teacher", "principal"):
         return redirect(url_for("portal"))
+
     title = request.form.get("title", "").strip()
     grade = request.form.get("grade", "").strip()
     class_name = request.form.get("class_name", "").strip()
+    subject = request.form.get("subject", "").strip()
+    exam_type = request.form.get("exam_type", "regular").strip()
     answer_key_raw = request.form.get("answer_key", "").strip()
     skills_raw = request.form.get("skills_list", "").strip()
     questions_text_raw = request.form.get("questions_text", "").strip()
+
+    # المدير مسموح له فقط بإنشاء اختبار قبلي أو بعدي شامل
+    if role == "principal":
+        if exam_type not in ("pre_comprehensive", "post_comprehensive"):
+            flash("صلاحية المدير مقتصرة على إنشاء اختبار قبلي شامل أو بعدي شامل فقط.")
+            return redirect(url_for("dashboard"))
+    else:
+        if exam_type not in ("regular", "pre_comprehensive", "post_comprehensive"):
+            exam_type = "regular"
 
     if not title or not grade or not class_name or not answer_key_raw:
         flash("يرجى تعبئة عنوان الاختبار والصف والفصل ومفتاح الإجابة.")
@@ -754,27 +1103,29 @@ def create_exam():
 
     conn = db.get_db()
     conn.execute(
-        """INSERT INTO exams (school_id, teacher_id, title, grade, class_name, pdf_or_image_url, questions_json, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'published')""",
+        """INSERT INTO exams (school_id, teacher_id, title, grade, class_name, subject, exam_type, pdf_or_image_url, questions_json, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')""",
         (
             session["school_id"],
             session["user_id"],
             title,
             grade,
             class_name,
+            subject,
+            exam_type,
             json.dumps(saved_urls, ensure_ascii=False),
             json.dumps(questions, ensure_ascii=False),
         ),
     )
     conn.commit()
     conn.close()
-    flash(f"تم إنشاء اختبار التظليل ({title}) بـ {len(questions)} سؤال ونشره للطلاب.")
+    flash(f"تم إنشاء اختبار ({title}) - [{exam_type_label(exam_type)}] بـ {len(questions)} سؤال ونشره للطلاب.")
     return redirect(url_for("dashboard"))
 
 
 @app.route("/teacher/exam/<int:exam_id>/delete", methods=["POST"])
 def delete_exam(exam_id):
-    if session.get("role") != "teacher":
+    if session.get("role") not in ("teacher", "principal"):
         return redirect(url_for("portal"))
     conn = db.get_db()
     try:
@@ -796,7 +1147,7 @@ def delete_exam(exam_id):
 @app.route("/exam/<int:exam_id>")
 def take_exam(exam_id):
     role = session.get("role")
-    if role not in ("student", "teacher"):
+    if role not in ("student", "teacher", "principal", "coordinator", "counselor"):
         return redirect(url_for("portal"))
     conn = db.get_db()
     exam = conn.execute(
