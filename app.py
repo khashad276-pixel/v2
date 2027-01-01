@@ -11,7 +11,7 @@ from flask import (
 import db
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "baseera-secret-key-change-me")
+app.secret_key = os.environ.get("SECRET_KEY", "nafer-secret-key-change-me")
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "2026")
 
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
@@ -21,8 +21,8 @@ app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50MB
 db.init_db()
 
 
-def ensure_exam_columns():
-    """إضافة أعمدة subject و exam_type تلقائياً لجدول exams إن لم تكن موجودة."""
+def ensure_extra_schema():
+    """إضافة الأعمدة الجديدة وجدول ملاحظات تطوير المنصة تلقائياً بأمان."""
     conn = db.get_db()
     for col_def in (
         "ALTER TABLE exams ADD COLUMN subject TEXT DEFAULT ''",
@@ -34,10 +34,26 @@ def ensure_exam_columns():
             conn.commit()
         except Exception:
             pass
+
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                school_id INTEGER,
+                school_name TEXT DEFAULT '',
+                role TEXT DEFAULT '',
+                sender_name TEXT DEFAULT '',
+                message TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        conn.commit()
+    except Exception:
+        pass
     conn.close()
 
 
-ensure_exam_columns()
+ensure_extra_schema()
 
 
 def clear_session():
@@ -45,7 +61,6 @@ def clear_session():
 
 
 def normalize_digits(text):
-    """تحويل الأرقام العربية (٠-٩) إلى إنجليزية (0-9) وإزالة المسافات."""
     if not text:
         return ""
     trans = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
@@ -53,7 +68,6 @@ def normalize_digits(text):
 
 
 def to_hindi_digits(text):
-    """تحويل الأرقام إلى الأرقام العربية/الهندية (٠-٩) للعرض في الأسئلة."""
     if not text:
         return ""
     trans = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
@@ -66,6 +80,17 @@ def safe_get(row, key, default=""):
         return val if val is not None else default
     except Exception:
         return default
+
+
+def role_label_ar(role):
+    return {
+        "admin": "مسؤول المنصة",
+        "coordinator": "منسق نافس",
+        "principal": "مدير مدرسة",
+        "counselor": "موجه طلابي",
+        "teacher": "معلم",
+        "student": "طالب",
+    }.get(role, role or "—")
 
 
 def exam_type_label(exam_type):
@@ -100,7 +125,6 @@ def make_unique_pin(conn, table, school_id, length=4):
 
 
 def call_gemini(api_key, payload):
-    """جلب موديلات النصوص فقط (استبعاد الصوت والصور) مع تفضيل 2.5-flash."""
     available_models = []
     skip_words = ("tts", "image", "audio", "embedding", "imagen", "veo", "aqa", "thinking")
     try:
@@ -266,6 +290,56 @@ def logout():
     return redirect(url_for("portal"))
 
 
+@app.route("/feedback/add", methods=["POST"])
+def add_feedback():
+    role = session.get("role")
+    if not role or role == "admin":
+        return redirect(url_for("portal"))
+    message = request.form.get("message", "").strip()
+    if not message:
+        flash("يرجى كتابة الملاحظة أولاً.")
+        return redirect(url_for("dashboard"))
+
+    conn = db.get_db()
+    try:
+        conn.execute(
+            """INSERT INTO feedback (school_id, school_name, role, sender_name, message)
+               VALUES (?, ?, ?, ?, ?)""",
+            (
+                session.get("school_id"),
+                session.get("school_name", ""),
+                role,
+                session.get("name", ""),
+                message,
+            ),
+        )
+        conn.commit()
+        flash("تم إرسال ملاحظتك بنجاح إلى مسؤول المنصة.")
+    except Exception as e:
+        conn.rollback()
+        flash(f"تعذر إرسال الملاحظة: {e}")
+    finally:
+        conn.close()
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/admin/feedback/<int:fb_id>/delete", methods=["POST"])
+def delete_feedback(fb_id):
+    if session.get("role") != "admin":
+        return redirect(url_for("portal"))
+    conn = db.get_db()
+    try:
+        conn.execute("DELETE FROM feedback WHERE id = ?", (fb_id,))
+        conn.commit()
+        flash("تم حذف الملاحظة.")
+    except Exception as e:
+        conn.rollback()
+        flash(f"تعذر حذف الملاحظة: {e}")
+    finally:
+        conn.close()
+    return redirect(url_for("dashboard"))
+
+
 def analyze_exam(conn, exam_row):
     questions = json.loads(exam_row["questions_json"] or "[]")
     total_q = len(questions)
@@ -339,7 +413,6 @@ def analyze_exam(conn, exam_row):
 
 
 def build_teacher_class_skills(conn, school_id, teacher_id=None):
-    """بناء خريطة المهارات والأسئلة لكل صف/فصل على حدة دون خلط."""
     if teacher_id:
         exams = conn.execute(
             "SELECT * FROM exams WHERE school_id = ? AND teacher_id = ? ORDER BY grade, class_name, id DESC",
@@ -357,11 +430,7 @@ def build_teacher_class_skills(conn, school_id, teacher_id=None):
         class_name = e["class_name"]
         key = f"{grade} - {class_name}"
         if key not in classes_map:
-            classes_map[key] = {
-                "grade": grade,
-                "class_name": class_name,
-                "skills": {},
-            }
+            classes_map[key] = {"grade": grade, "class_name": class_name, "skills": {}}
 
         questions = json.loads(e["questions_json"] or "[]")
         subs = conn.execute(
@@ -371,10 +440,7 @@ def build_teacher_class_skills(conn, school_id, teacher_id=None):
         for idx, q in enumerate(questions, start=1):
             sk = (q.get("skill") or "مهارة عامة").strip()
             sk_entry = classes_map[key]["skills"].setdefault(sk, {
-                "skill": sk,
-                "questions": [],
-                "ok": 0,
-                "all": 0,
+                "skill": sk, "questions": [], "ok": 0, "all": 0,
             })
             ok_cnt = 0
             all_cnt = 0
@@ -415,7 +481,6 @@ def build_teacher_class_skills(conn, school_id, teacher_id=None):
 
 
 def fetch_exams_with_meta(conn, school_id, teacher_id=None, grade_filter="", subject_filter=""):
-    """جلب الاختبارات مع اسم المعلم والمادة ونوع الاختبار."""
     sql = """
         SELECT e.*, COALESCE(u.name, 'الإدارة / غير محدد') AS teacher_name
         FROM exams e
@@ -478,13 +543,13 @@ def dashboard():
     ctx = {
         "role": role,
         "name": session.get("name", ""),
+        "role_label_ar": role_label_ar,
+        "exam_type_label": exam_type_label,
         "line_labels": [],
         "line_data": [],
         "bar_labels": [],
         "bar_data": [],
         "pie_data": [0, 0, 0],
-        "can_print": role in ("coordinator", "principal", "teacher", "counselor"),
-        "exam_type_label": exam_type_label,
     }
 
     if role == "admin":
@@ -492,7 +557,134 @@ def dashboard():
             ctx["stats"] = db.get_admin_stats()
         except Exception:
             ctx["stats"] = {}
-        ctx["schools"] = conn.execute("SELECT * FROM schools ORDER BY id DESC").fetchall()
+        schools = conn.execute("SELECT * FROM schools ORDER BY id DESC").fetchall()
+        ctx["schools"] = schools
+        try:
+            feedback_rows = conn.execute("SELECT * FROM feedback ORDER BY id DESC").fetchall()
+        except Exception:
+            feedback_rows = []
+        ctx["feedback_list"] = feedback_rows
+
+        school_health = []
+        engaged_count = 0
+        dormant_count = 0
+        inactive_count = 0
+        issues_count = 0
+
+        for s in schools:
+            sid = s["id"]
+            is_active = bool(s["is_active"])
+
+            staff_cnt = conn.execute(
+                "SELECT COUNT(*) AS c FROM users WHERE school_id = ?", (sid,)
+            ).fetchone()["c"]
+            students_cnt = conn.execute(
+                "SELECT COUNT(*) AS c FROM students WHERE school_id = ?", (sid,)
+            ).fetchone()["c"]
+            exams_cnt = conn.execute(
+                "SELECT COUNT(*) AS c FROM exams WHERE school_id = ?", (sid,)
+            ).fetchone()["c"]
+            subs_cnt = conn.execute(
+                """SELECT COUNT(*) AS c FROM submissions sub
+                   JOIN exams e ON e.id = sub.exam_id
+                   WHERE e.school_id = ?""",
+                (sid,),
+            ).fetchone()["c"]
+
+            subs_7d = conn.execute(
+                """SELECT COUNT(*) AS c FROM submissions sub
+                   JOIN exams e ON e.id = sub.exam_id
+                   WHERE e.school_id = ? AND sub.submitted_at >= datetime('now', '-7 days')""",
+                (sid,),
+            ).fetchone()["c"]
+            subs_30d = conn.execute(
+                """SELECT COUNT(*) AS c FROM submissions sub
+                   JOIN exams e ON e.id = sub.exam_id
+                   WHERE e.school_id = ? AND sub.submitted_at >= datetime('now', '-30 days')""",
+                (sid,),
+            ).fetchone()["c"]
+            last_sub_row = conn.execute(
+                """SELECT MAX(sub.submitted_at) AS last_at FROM submissions sub
+                   JOIN exams e ON e.id = sub.exam_id
+                   WHERE e.school_id = ?""",
+                (sid,),
+            ).fetchone()
+            last_activity = (last_sub_row["last_at"][:10] if last_sub_row and last_sub_row["last_at"] else "لا يوجد")
+
+            fb_msgs = [fb["message"] for fb in feedback_rows if fb["school_id"] == sid]
+
+            if not is_active:
+                status_key = "inactive"
+                status_label = "موقوفة"
+                inactive_count += 1
+            elif subs_30d > 0:
+                status_key = "engaged"
+                status_label = "نشطة فعلياً"
+                engaged_count += 1
+            else:
+                status_key = "dormant"
+                status_label = "مهمّشة (لا تعمل)"
+                dormant_count += 1
+
+            engagement_score = 0
+            if staff_cnt > 0:
+                engagement_score += 20
+            if students_cnt > 0:
+                engagement_score += 20
+            if exams_cnt > 0:
+                engagement_score += 20
+            if subs_30d > 0:
+                engagement_score += 25
+            if subs_7d > 0:
+                engagement_score += 15
+
+            problems = []
+            if not is_active:
+                problems.append("الحساب موقوف")
+            elif subs_30d == 0:
+                problems.append("لا توجد تسليمات طلاب خلال آخر 30 يوماً (همّشت المنصة)")
+            if staff_cnt == 0:
+                problems.append("لا يوجد فريق عمل/معلمون")
+            if students_cnt == 0:
+                problems.append("لا يوجد طلاب")
+            if exams_cnt == 0:
+                problems.append("لا توجد اختبارات")
+            if fb_msgs:
+                problems.append(f"وردت {len(fb_msgs)} ملاحظة/بلاغ من المدرسة")
+
+            if problems:
+                issues_count += 1
+
+            school_health.append({
+                "id": sid,
+                "name": s["name"],
+                "code": s["code"],
+                "is_active": is_active,
+                "status_key": status_key,
+                "status_label": status_label,
+                "staff_cnt": staff_cnt,
+                "students_cnt": students_cnt,
+                "exams_cnt": exams_cnt,
+                "subs_cnt": subs_cnt,
+                "subs_7d": subs_7d,
+                "subs_30d": subs_30d,
+                "last_activity": last_activity,
+                "engagement_score": engagement_score,
+                "problems": problems,
+            })
+
+        total_schools = len(schools)
+        adoption_rate = round((engaged_count / total_schools) * 100) if total_schools else 0
+
+        ctx["school_health"] = school_health
+        ctx["admin_health_summary"] = {
+            "total": total_schools,
+            "engaged": engaged_count,
+            "dormant": dormant_count,
+            "inactive": inactive_count,
+            "with_issues": issues_count,
+            "adoption_rate": adoption_rate,
+        }
 
     elif role == "coordinator":
         school_id = session["school_id"]
@@ -502,7 +694,6 @@ def dashboard():
             "SELECT * FROM users WHERE school_id = ? ORDER BY id DESC", (school_id,)
         ).fetchall()
 
-        # فلاتر التحليل للمنسق (الصف، المعلم، المادة)
         filter_grade = request.args.get("grade", "").strip()
         filter_teacher_id = request.args.get("teacher_id", type=int)
         filter_subject = request.args.get("subject", "").strip()
@@ -523,9 +714,7 @@ def dashboard():
             subject_filter=filter_subject,
         )
         ctx["exams"] = exams
-        ctx["all_exams_log"] = all_exams
 
-        # ملخص تحليلي لكل اختبار (اسم الصف، اسم المعلم، المادة، المتوسط، عدد المختبرين)
         coordinator_summary = []
         for e in exams:
             row = conn.execute(
@@ -576,7 +765,18 @@ def dashboard():
 
         ctx["exams"] = exams
 
-        # سجل خاص بالمدير + قائمة اختبارات المعلمين بأسئلتها التفصيلية للاستيراد الانتقائي
+        # التحليل يظهر لدى الجميع (المعلم، الموجه، المدير)
+        selected_id = request.args.get("exam_id", type=int)
+        analysis, line_labels, line_data, bar_labels, bar_data, pie_data = build_analytics_bundle(
+            conn, exams, selected_id
+        )
+        ctx["analysis"] = analysis
+        ctx["line_labels"] = line_labels
+        ctx["line_data"] = line_data
+        ctx["bar_labels"] = bar_labels
+        ctx["bar_data"] = bar_data
+        ctx["pie_data"] = pie_data
+
         if role == "principal":
             ctx["principal_exam_log"] = exams
             import_list = []
@@ -596,21 +796,6 @@ def dashboard():
                         "questions": qs,
                     })
             ctx["teacher_exams_for_import"] = import_list
-
-        # النتائج التفصيلية تنعكس لدى الموجه والمعلم فقط
-        if role in ("teacher", "counselor"):
-            selected_id = request.args.get("exam_id", type=int)
-            analysis, line_labels, line_data, bar_labels, bar_data, pie_data = build_analytics_bundle(
-                conn, exams, selected_id
-            )
-            ctx["analysis"] = analysis
-            ctx["line_labels"] = line_labels
-            ctx["line_data"] = line_data
-            ctx["bar_labels"] = bar_labels
-            ctx["bar_data"] = bar_data
-            ctx["pie_data"] = pie_data
-        else:
-            ctx["analysis"] = None
 
     elif role == "student":
         school_id = session["school_id"]
@@ -657,7 +842,6 @@ def dashboard():
 
 @app.route("/api/teacher/class-skills")
 def api_teacher_class_skills():
-    """إرجاع مهارات وأسئلة كل صف/فصل على حدة للمعلم."""
     if session.get("role") != "teacher":
         return jsonify({"error": "غير مصرح"}), 403
     conn = db.get_db()
@@ -668,7 +852,6 @@ def api_teacher_class_skills():
 
 @app.route("/api/coordinator/analytics")
 def api_coordinator_analytics():
-    """إرجاع التحليلات الشاملة للمنسق بأسماء الصفوف والمعلمين والمواد."""
     if session.get("role") != "coordinator":
         return jsonify({"error": "غير مصرح"}), 403
     school_id = session["school_id"]
@@ -708,7 +891,6 @@ def api_coordinator_analytics():
 
 @app.route("/exam/<int:exam_id>/print")
 def print_exam_report(exam_id):
-    """صفحة طباعة التقرير قابلة للطباعة للمنسق والمدير والمعلم والموجه."""
     role = session.get("role")
     if role not in ("coordinator", "principal", "teacher", "counselor"):
         return redirect(url_for("portal"))
@@ -740,7 +922,7 @@ def print_exam_report(exam_id):
 
     html = f"""<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<title>طباعة تقرير: {exam['title']}</title>
+<title>طباعة تقرير: {exam['title']} | نافر ومن يلحقني</title>
 <style>
   body {{ font-family: system-ui, sans-serif; padding: 24px; color: #0f172a; }}
   h1 {{ margin: 0 0 8px; font-size: 22px; }}
@@ -752,7 +934,7 @@ def print_exam_report(exam_id):
   @media print {{ .no-print {{ display: none; }} }}
 </style></head><body>
   <div class="no-print"><button onclick="window.print()" style="padding:8px 16px;cursor:pointer;">طباعة التقرير</button></div>
-  <h1>تقرير اختبار: {exam['title']}</h1>
+  <h1>تقرير اختبار: {exam['title']} — نافر ومن يلحقني</h1>
   <div class="meta">
     المدرسة: {session.get('school_name', '')} |
     الصف: {exam['grade']} - {exam['class_name']} |
@@ -835,16 +1017,19 @@ def admin_backup():
 
     conn = db.get_db()
     data = {}
-    for table in ("schools", "users", "students", "exams", "submissions"):
-        rows = conn.execute(f"SELECT * FROM {table}").fetchall()
-        data[table] = [dict(r) for r in rows]
+    for table in ("schools", "users", "students", "exams", "submissions", "feedback"):
+        try:
+            rows = conn.execute(f"SELECT * FROM {table}").fetchall()
+            data[table] = [dict(r) for r in rows]
+        except Exception:
+            data[table] = []
     conn.close()
 
     payload = json.dumps(data, ensure_ascii=False, indent=2)
     return Response(
         payload,
         mimetype="application/json; charset=utf-8",
-        headers={"Content-Disposition": "attachment; filename=baseera-backup.json"},
+        headers={"Content-Disposition": "attachment; filename=nafer-backup.json"},
     )
 
 
@@ -996,7 +1181,6 @@ def extract_image():
 
 @app.route("/teacher/generate-questions", methods=["POST"])
 def generate_questions():
-    """توليد أسئلة اختيار من متعدد بالذكاء الاصطناعي بناءً على الأهداف/المهارات."""
     if session.get("role") not in ("teacher", "principal"):
         return jsonify({"error": "غير مصرح"}), 403
 
@@ -1024,9 +1208,7 @@ def generate_questions():
         '[{"text": "نص السؤال مع الخيارات: أ) ... ب) ... ج) ... د) ...", "answer": "أ", "skill": "اسم الهدف"}]'
     )
 
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}]
-    }
+    payload = {"contents": [{"parts": [{"text": prompt}]}]}
 
     raw_text, model_name, err = call_gemini(api_key, payload)
     if err:
@@ -1045,9 +1227,7 @@ def generate_questions():
     except Exception:
         return jsonify({"error": "أعاد الذكاء الاصطناعي تنسيقاً غير صالح، حاول الضغط على التوليد مرة أخرى."}), 500
 
-    questions_lines = []
-    answer_list = []
-    skills_list = []
+    questions_lines, answer_list, skills_list = [], [], []
     for item in items:
         q_txt = to_hindi_digits(str(item.get("text", "")).replace("\n", " ").strip())
         ans = str(item.get("answer", "أ")).strip()
@@ -1082,7 +1262,6 @@ def create_exam():
     skills_raw = request.form.get("skills_list", "").strip()
     questions_text_raw = request.form.get("questions_text", "").strip()
 
-    # المدير مسموح له فقط بإنشاء اختبار قبلي أو بعدي شامل
     if role == "principal":
         if exam_type not in ("pre_comprehensive", "post_comprehensive"):
             flash("صلاحية المدير مقتصرة على إنشاء اختبار قبلي شامل أو بعدي شامل فقط.")
@@ -1142,7 +1321,6 @@ def create_exam():
 
 @app.route("/principal/exam/import", methods=["POST"])
 def principal_import_exam():
-    """استيراد أسئلة محددة من اختبارات المعلمين كما هي دون تغيير."""
     if session.get("role") != "principal":
         return redirect(url_for("portal"))
 
@@ -1170,8 +1348,7 @@ def principal_import_exam():
             picks_by_exam.setdefault(int(eid_str), []).append(int(qidx_str))
 
     conn = db.get_db()
-    combined_questions = []
-    combined_files = []
+    combined_questions, combined_files = [], []
     q_counter = 1
     first_src = None
 
