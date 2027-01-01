@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>لوحة التحكم والتقارير | منصة بصيرة</title>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <title>لوحة التحكم والتقارير | نافر ومن يلحقني</title>
+  <link href="[https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap](https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap)" rel="stylesheet">
+  <script src="[https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js](https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js)"></script>
   <style>
     :root {
       --bg-dark: #07261d;
@@ -14,7 +14,6 @@
       --gold-soft: rgba(217, 182, 107, 0.14);
       --gold-border: rgba(217, 182, 107, 0.30);
       --success: #34d399;
-      --warning: #fbbf24;
       --danger: #f87171;
       --text: #f8fafc;
       --muted: #b7cfc5;
@@ -33,7 +32,7 @@
     }
 
     .topbar {
-      background: rgba(7, 38, 29, 0.85);
+      background: rgba(7, 38, 29, 0.90);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--gold-border);
       padding: 14px 20px;
@@ -47,8 +46,8 @@
       z-index: 20;
     }
 
-    .topbar h1 { margin: 0; font-size: 18px; font-weight: 800; color: var(--gold); }
-    .container { max-width: 1150px; margin: 22px auto; padding: 0 16px 40px; }
+    .topbar h1 { margin: 0; font-size: 17px; font-weight: 800; color: var(--gold); }
+    .container { max-width: 1180px; margin: 20px auto; padding: 0 16px 40px; }
 
     .flash {
       background: var(--gold-soft);
@@ -63,18 +62,19 @@
     .card {
       background: var(--card);
       border: 1px solid var(--gold-border);
-      border-radius: 20px;
-      padding: 20px;
-      margin-bottom: 20px;
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
     }
 
-    .card h2 { margin: 0 0 14px; font-size: 17px; color: var(--gold); font-weight: 800; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--gold); font-weight: 800; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 
     input, select, textarea {
       width: 100%;
-      padding: 11px 13px;
+      padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid var(--gold-border);
       background: rgba(5, 28, 21, 0.72);
@@ -99,7 +99,7 @@
       text-decoration: none;
       display: inline-block;
       text-align: center;
-      padding: 11px 14px;
+      padding: 10px 14px;
       border-radius: 12px;
       transition: opacity 0.2s ease, transform 0.15s ease;
     }
@@ -111,12 +111,12 @@
     .btn-sm { width: auto; padding: 6px 12px; font-size: 13px; margin: 0; }
 
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    th, td { border-bottom: 1px solid rgba(217, 182, 107, 0.16); padding: 11px 10px; text-align: right; font-size: 14px; }
-    th { color: var(--gold); font-weight: 700; background: rgba(5, 28, 21, 0.55); }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    th, td { border-bottom: 1px solid rgba(217, 182, 107, 0.16); padding: 10px; text-align: right; font-size: 13.5px; }
+    th { color: var(--gold); font-weight: 700; background: rgba(5, 28, 21, 0.55); white-space: nowrap; }
     tr:hover td { background: rgba(255, 255, 255, 0.03); }
 
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-block; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-block; white-space: nowrap; }
     .badge-ok { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); }
     .badge-mid { background: rgba(217, 182, 107, 0.18); color: #f3d796; border: 1px solid rgba(217, 182, 107, 0.45); }
     .badge-off { background: rgba(248, 113, 113, 0.18); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.4); }
@@ -127,104 +127,79 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .kpi-box {
       background: rgba(5, 28, 21, 0.65);
       border: 1px solid var(--gold-border);
       border-radius: 14px;
-      padding: 14px;
+      padding: 12px;
       text-align: center;
     }
 
-    .kpi-box .val { display: block; font-size: 24px; font-weight: 800; color: var(--gold); }
+    .kpi-box .val { display: block; font-size: 22px; font-weight: 800; color: var(--gold); }
     .kpi-box .lbl { font-size: 12px; color: var(--muted); }
 
     .ai-box {
       background: rgba(5, 28, 21, 0.55);
       border: 1px dashed var(--gold-border);
       border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
     }
-
     .ai-box label { display: block; color: var(--gold); font-weight: 700; margin-bottom: 6px; font-size: 13px; }
 
-    /* أيقونات مهارات كل صف لدى المعلم */
-    .class-skills-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .class-skills-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .class-skill-btn {
       width: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 10px 16px;
-      border-radius: 14px;
+      padding: 8px 14px;
+      border-radius: 12px;
       background: rgba(5, 28, 21, 0.72);
       color: var(--gold);
       border: 1px solid var(--gold-border);
       font-weight: 800;
+      font-size: 13px;
     }
-    .class-skill-btn.active {
-      background: linear-gradient(135deg, #e5c985, #c79c4a);
-      color: #07261d;
-    }
+    .class-skill-btn.active { background: linear-gradient(135deg, #e5c985, #c79c4a); color: #07261d; }
     .class-skill-panel {
       background: rgba(5, 28, 21, 0.65);
       border: 1px solid var(--gold-border);
-      border-radius: 16px;
-      padding: 16px;
-      margin-top: 10px;
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 8px;
     }
     .skill-item-box {
       background: rgba(16, 60, 47, 0.7);
       border: 1px solid rgba(217, 182, 107, 0.25);
       border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
     }
-    .skill-item-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      color: var(--gold);
-      font-weight: 800;
-    }
-    .skill-q-row {
-      border-top: 1px solid rgba(217, 182, 107, 0.14);
-      padding: 8px 0;
-      font-size: 13px;
-      color: var(--text);
-    }
+    .skill-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: var(--gold); font-weight: 800; }
+    .skill-q-row { border-top: 1px solid rgba(217, 182, 107, 0.14); padding: 6px 0; font-size: 13px; }
 
-    .q-preview-card {
-      background: rgba(7, 38, 29, 0.85);
-      border: 1px solid var(--gold-border);
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .q-preview-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; color: var(--gold); font-weight: 700; }
+    .q-preview-card { background: rgba(7, 38, 29, 0.85); border: 1px solid var(--gold-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .q-preview-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: var(--gold); font-weight: 700; }
     .q-num-badge { background: var(--gold); color: #07261d; border-radius: 999px; padding: 2px 10px; font-weight: 800; font-size: 12px; }
-    .q-bubbles { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
-    .q-bubble { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; cursor: pointer; user-select: none; }
-    .q-bubble.selected { background: var(--gold); color: #07261d; box-shadow: 0 0 8px rgba(217, 182, 107, 0.5); }
+    .q-bubbles { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+    .q-bubble { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; cursor: pointer; }
+    .q-bubble.selected { background: var(--gold); color: #07261d; }
 
-    .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 14px; }
-    .chart-card { background: rgba(7, 38, 29, 0.65); border: 1px solid var(--gold-border); border-radius: 18px; padding: 18px; }
-    .chart-card h3 { margin: 0 0 12px; font-size: 15px; color: var(--text); }
+    .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
+    .chart-card { background: rgba(7, 38, 29, 0.65); border: 1px solid var(--gold-border); border-radius: 16px; padding: 14px; }
+    .chart-card h3 { margin: 0 0 10px; font-size: 14px; color: var(--text); }
     .chart-card.full { grid-column: 1 / -1; }
-    .chart-box, .pie-center-wrap { position: relative; height: 250px; width: 100%; }
+    .chart-box, .pie-center-wrap { position: relative; height: 240px; width: 100%; }
     .pie-center-label { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
-    .pie-center-label .num { display: block; font-size: 24px; font-weight: 800; color: var(--gold); }
+    .pie-center-label .num { display: block; font-size: 22px; font-weight: 800; color: var(--gold); }
     .pie-center-label .lbl { font-size: 12px; color: var(--muted); }
 
     .demo-note {
@@ -234,75 +209,44 @@
       padding: 8px 12px;
       border-radius: 10px;
       font-size: 13px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .print-only-header, .print-only-footer { display: none; }
 
     @page { size: A4 portrait; margin: 12mm; }
     @media print {
-      body {
-        background: #ffffff !important;
-        color: #111827 !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
+      body { background: #fff !important; color: #111827 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       .no-print, .topbar, .flash { display: none !important; }
       .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
-      .print-only-header {
-        display: flex !important;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 2px solid #0b3327;
-        padding-bottom: 10px;
-        margin-bottom: 16px;
-      }
+      .print-only-header { display: flex !important; justify-content: space-between; align-items: center; border-bottom: 2px solid #0b3327; padding-bottom: 8px; margin-bottom: 14px; }
       .print-only-header h2 { margin: 0 0 4px; color: #0b3327 !important; font-size: 18px; }
       .print-only-header p { margin: 0; color: #374151 !important; font-size: 12px; }
-      .print-only-footer {
-        display: flex !important;
-        justify-content: space-between;
-        margin-top: 24px;
-        padding-top: 12px;
-        border-top: 1px solid #d1d5db;
-        font-size: 12px;
-        color: #111827 !important;
-      }
-      .card {
-        background: #ffffff !important;
-        border: 1px solid #cbd5e1 !important;
-        box-shadow: none !important;
-        border-radius: 12px !important;
-        padding: 14px !important;
-        margin-bottom: 14px !important;
-        page-break-inside: avoid;
-      }
+      .print-only-footer { display: flex !important; justify-content: space-between; margin-top: 20px; padding-top: 10px; border-top: 1px solid #d1d5db; font-size: 12px; color: #111827 !important; }
+      .card { background: #fff !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; border-radius: 10px !important; padding: 12px !important; margin-bottom: 12px !important; page-break-inside: avoid; }
       .card h2, .chart-card h3 { color: #0b3327 !important; }
       .kpi-box { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; }
       .kpi-box .val { color: #0b3327 !important; }
       .kpi-box .lbl { color: #475569 !important; }
-      .chart-card { background: #ffffff !important; border: 1px solid #cbd5e1 !important; page-break-inside: avoid; }
-      .chart-box, .pie-center-wrap { height: 220px !important; }
+      .chart-card { background: #fff !important; border: 1px solid #cbd5e1 !important; page-break-inside: avoid; }
+      .chart-box, .pie-center-wrap { height: 210px !important; }
       .pie-center-label .num { color: #0b3327 !important; }
       .pie-center-label .lbl { color: #475569 !important; }
       table { width: 100% !important; border: 1px solid #cbd5e1 !important; }
-      th { background: #0b3327 !important; color: #ffffff !important; border: 1px solid #0b3327 !important; }
+      th { background: #0b3327 !important; color: #fff !important; border: 1px solid #0b3327 !important; }
       td { color: #111827 !important; border: 1px solid #cbd5e1 !important; }
       .badge-ok { background: #d1fae5 !important; color: #065f46 !important; border-color: #10b981 !important; }
       .badge-mid { background: #fef3c7 !important; color: #92400e !important; border-color: #f59e0b !important; }
       .badge-off { background: #fee2e2 !important; color: #991b1b !important; border-color: #ef4444 !important; }
-      .demo-note { background: #fefce8 !important; color: #854d0e !important; border-color: #eab308 !important; }
     }
   </style>
 </head>
 <body>
 
 <div class="topbar no-print">
-  <h1>🎓 منصة بصيرة | {{ name }} {% if school_name %}— {{ school_name }} ({{ school_code }}){% endif %}</h1>
+  <h1>🎓 نافر ومن يلحقني | {{ role_label_ar(role) }}: {{ name }}{% if school_name %} — {{ school_name }} ({{ school_code }}){% endif %}</h1>
   <div style="display:flex; gap:8px; align-items:center;">
-    {% if role in ('coordinator', 'teacher', 'counselor', 'principal') %}
-      <button type="button" onclick="window.print()" class="btn btn-sm">🖨️ طباعة التقرير (A4)</button>
-    {% endif %}
+    <button type="button" onclick="window.print()" class="btn btn-sm">🖨️ طباعة اللوحة (A4)</button>
     <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">تسجيل الخروج</a>
   </div>
 </div>
@@ -316,12 +260,14 @@
     {% endif %}
   {% endwith %}
 
-  <!-- ترويسة التقرير الرسمية (تظهر فقط عند الطباعة) -->
-  {% if role in ('coordinator', 'teacher', 'counselor', 'principal') %}
+  <!-- ترويسة الطباعة الرسمية لكل لوحة -->
   <div class="print-only-header">
     <div>
-      <h2>تقرير نتائج وتحليل الأداء — منصة بصيرة</h2>
-      <p>المدرسة: <strong>{{ school_name }}</strong> ({{ school_code }}) | المعدّ: <strong>{{ name }}</strong></p>
+      <h2>تقرير {{ role_label_ar(role) }} — نافر ومن يلحقني</h2>
+      <p>
+        الاسم: <strong>{{ name }}</strong>
+        {% if school_name %} | المدرسة: <strong>{{ school_name }}</strong> ({{ school_code }}){% endif %}
+      </p>
       {% if analysis %}
         <p>الاختبار: <strong>{{ analysis.exam.title }}</strong> — الصف: <strong>{{ analysis.exam.grade }} / {{ analysis.exam.class_name }}</strong></p>
       {% endif %}
@@ -331,9 +277,8 @@
       <p>تاريخ الطباعة: <strong id="printDate"></strong></p>
     </div>
   </div>
-  {% endif %}
 
-  <!-- ================== مسؤول المنصة ================== -->
+  <!-- ================== 1. مسؤول المنصة ================== -->
   {% if role == 'admin' %}
     <div class="card no-print">
       <h2>➕ إضافة مدرسة جديدة</h2>
@@ -341,24 +286,84 @@
         <div class="grid">
           <input type="text" name="name" placeholder="اسم المدرسة" required>
           <input type="text" name="coordinator_pin" placeholder="الرقم السري لمنسق نافس" required>
+          <button type="submit">إنشاء المدرسة وتوليد الكود</button>
         </div>
-        <button type="submit">إنشاء المدرسة وتوليد الكود</button>
       </form>
     </div>
 
+    <!-- ✅ قياس الإقبال الفعلي والعمل المستمر للمدارس لدى مسؤول المنصة -->
     <div class="card">
-      <h2>🏫 المدارس المسجّلة</h2>
+      <h2>📊 قياس الإقبال الفعلي والعمل المستمر للمدارس</h2>
+      <div class="kpi-grid">
+        <div class="kpi-box"><span class="val">{{ admin_health_summary.total }}</span><span class="lbl">إجمالي المدارس</span></div>
+        <div class="kpi-box"><span class="val" style="color:#34d399;">{{ admin_health_summary.engaged }}</span><span class="lbl">نشطة فعلياً (آخر 30 يوماً)</span></div>
+        <div class="kpi-box"><span class="val" style="color:#fbbf24;">{{ admin_health_summary.dormant }}</span><span class="lbl">مفعّلة لكن مهمّشة</span></div>
+        <div class="kpi-box"><span class="val" style="color:#f87171;">{{ admin_health_summary.inactive }}</span><span class="lbl">موقوفة</span></div>
+        <div class="kpi-box"><span class="val">{{ admin_health_summary.adoption_rate }}%</span><span class="lbl">نسبة الإقبال الفعلي</span></div>
+      </div>
+
       <div class="table-wrap">
         <table>
-          <thead><tr><th>اسم المدرسة</th><th>كود المدرسة</th><th>رمز المنسق</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+          <thead>
+            <tr>
+              <th>المدرسة</th>
+              <th>التصنيف الفعلي</th>
+              <th>مؤشر الاستمرارية</th>
+              <th>تسليمات (7 / 30 يوم)</th>
+              <th>آخر نشاط</th>
+              <th>الفريق / الطلاب / الاختبارات</th>
+              <th>المشاكل / التنبيهات</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sh in school_health %}
+            <tr>
+              <td><strong>{{ sh.name }}</strong> <span style="color:var(--muted);">({{ sh.code }})</span></td>
+              <td>
+                {% if sh.status_key == 'engaged' %}
+                  <span class="badge badge-ok">{{ sh.status_label }}</span>
+                {% elif sh.status_key == 'dormant' %}
+                  <span class="badge badge-mid">{{ sh.status_label }}</span>
+                {% else %}
+                  <span class="badge badge-off">{{ sh.status_label }}</span>
+                {% endif %}
+              </td>
+              <td><strong>{{ sh.engagement_score }}%</strong></td>
+              <td>{{ sh.subs_7d }} / {{ sh.subs_30d }}</td>
+              <td>{{ sh.last_activity }}</td>
+              <td>{{ sh.staff_cnt }} / {{ sh.students_cnt }} / {{ sh.exams_cnt }}</td>
+              <td>
+                {% if sh.problems %}
+                  <span style="color:#fecaca; font-size:12.5px;">• {{ sh.problems | join(' • ') }}</span>
+                {% else %}
+                  <span class="badge badge-ok">سليمة ومستمرة</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" style="color:var(--muted); text-align:center;">لا توجد مدارس لتحليلها بعد.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="report-header-bar">
+        <h2 style="margin:0;">🏫 إدارة المدارس المسجّلة ({{ schools|length }})</h2>
+        <a href="{{ url_for('admin_backup') }}" class="btn btn-outline btn-sm no-print">💾 تنزيل نسخة احتياطية (JSON)</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>اسم المدرسة</th><th>كود المدرسة</th><th>رمز المنسق</th><th>الحالة</th><th class="no-print">إجراءات</th></tr></thead>
           <tbody>
             {% for s in schools %}
             <tr>
-              <td>{{ s.name }}</td>
+              <td><strong>{{ s.name }}</strong></td>
               <td><strong style="color:var(--gold);">{{ s.code }}</strong></td>
               <td>{{ s.coordinator_pin }}</td>
               <td>{% if s.is_active %}<span class="badge badge-ok">مفعّلة</span>{% else %}<span class="badge badge-off">موقوفة</span>{% endif %}</td>
-              <td style="display:flex; gap:6px;">
+              <td class="no-print" style="display:flex; gap:6px;">
                 <form method="POST" action="{{ url_for('toggle_school', school_id=s.id) }}" style="margin:0;">
                   <button type="submit" class="btn-sm btn-outline">{% if s.is_active %}إيقاف{% else %}تفعيل{% endif %}</button>
                 </form>
@@ -368,69 +373,88 @@
               </td>
             </tr>
             {% else %}
-            <tr><td colspan="5" style="color:var(--muted);">لا توجد مدارس مسجلة بعد.</td></tr>
+            <tr><td colspan="5" style="color:var(--muted); text-align:center;">لا توجد مدارس مسجلة بعد.</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
-      <div style="margin-top: 14px; text-align: left;">
-        <a href="{{ url_for('admin_backup') }}" class="btn btn-outline btn-sm">💾 تنزيل نسخة احتياطية (JSON)</a>
+    </div>
+
+    <!-- ملاحظات تطوير المنصة الواردة من جميع المستخدمين -->
+    <div class="card">
+      <h2>💡 ملاحظات ومقترحات تطوير المنصة ({{ feedback_list|length }})</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>المدرسة</th><th>الدور</th><th>المرسل</th><th>الملاحظة</th><th class="no-print">إجراء</th></tr></thead>
+          <tbody>
+            {% for fb in feedback_list %}
+            <tr>
+              <td>{{ fb.school_name or '—' }}</td>
+              <td><span class="badge badge-mid">{{ role_label_ar(fb.role) }}</span></td>
+              <td>{{ fb.sender_name or '—' }}</td>
+              <td>{{ fb.message }}</td>
+              <td class="no-print">
+                <form method="POST" action="{{ url_for('delete_feedback', fb_id=fb.id) }}" style="margin:0;">
+                  <button type="submit" class="btn-sm btn-danger">حذف</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="color:var(--muted); text-align:center;">لا توجد ملاحظات تطوير حالياً.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     </div>
   {% endif %}
 
-  <!-- ================== منسق نافس (الفريق + كل التحليلات) ================== -->
+  <!-- ================== 2. منسق نافس ================== -->
   {% if role == 'coordinator' %}
-    <div class="card no-print">
-      <h2>➕ إضافة عضو جديد لفريق المدرسة</h2>
-      <form method="POST" action="{{ url_for('add_team_member') }}">
-        <div class="grid">
+    <div class="grid-2 no-print">
+      <div class="card">
+        <h2>➕ إضافة عضو لفريق المدرسة</h2>
+        <form method="POST" action="{{ url_for('add_team_member') }}">
           <input type="text" name="name" placeholder="الاسم الكامل" required>
           <select name="role" required>
             <option value="teacher">معلم</option>
             <option value="counselor">موجه طلابي</option>
             <option value="principal">مدير مدرسة</option>
           </select>
-        </div>
-        <button type="submit">إضافة العضو وتوليد رمز الدخول</button>
-      </form>
-    </div>
+          <button type="submit">إضافة العضو وتوليد رمز الدخول</button>
+        </form>
+      </div>
 
-    <div class="card no-print">
-      <h2>👥 فريق العمل</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>الاسم</th><th>الدور</th><th>رمز الدخول</th><th>إجراء</th></tr></thead>
-          <tbody>
-            {% for u in team %}
-            <tr>
-              <td>{{ u.name }}</td>
-              <td>
-                {% if u.role == 'teacher' %}معلم{% elif u.role == 'counselor' %}موجه طلابي{% elif u.role == 'principal' %}مدير مدرسة{% else %}{{ u.role }}{% endif %}
-              </td>
-              <td><strong style="color:var(--gold);">{{ u.pin }}</strong></td>
-              <td>
-                <form method="POST" action="{{ url_for('delete_team_member', user_id=u.id) }}" style="margin:0;">
-                  <button type="submit" class="btn-sm btn-danger">حذف</button>
-                </form>
-              </td>
-            </tr>
-            {% else %}
-            <tr><td colspan="4" style="color:var(--muted);">لا يوجد أعضاء بعد.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
+      <div class="card">
+        <h2>👥 فريق العمل ({{ team|length }})</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>الاسم</th><th>الدور</th><th>الرمز</th><th>إجراء</th></tr></thead>
+            <tbody>
+              {% for u in team %}
+              <tr>
+                <td>{{ u.name }}</td>
+                <td>{{ role_label_ar(u.role) }}</td>
+                <td><strong style="color:var(--gold);">{{ u.pin }}</strong></td>
+                <td>
+                  <form method="POST" action="{{ url_for('delete_team_member', user_id=u.id) }}" style="margin:0;">
+                    <button type="submit" class="btn-sm btn-danger">حذف</button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="4" style="color:var(--muted);">لا يوجد أعضاء بعد.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
-    <!-- ✅ التحليل الشامل في لوحة المنسق (بأسماء الصفوف، المعلمين، والمواد) -->
     <div class="card">
       <div class="report-header-bar">
-        <h2 style="margin:0;">📊 جميع التحليلات (حسب الصف والمعلم والمادة)</h2>
-        <button type="button" onclick="window.print()" class="btn btn-sm no-print">🖨️ طباعة (A4)</button>
+        <h2 style="margin:0;">📊 التحليلات الشاملة (حسب الصف والمعلم والمادة)</h2>
       </div>
-
-      <form method="GET" action="{{ url_for('dashboard') }}" class="no-print" style="margin-bottom:14px;">
+      <form method="GET" action="{{ url_for('dashboard') }}" class="no-print" style="margin-bottom:12px;">
         <div class="grid">
           <select name="grade">
             <option value="">كل الصفوف</option>
@@ -450,24 +474,13 @@
               <option value="{{ s }}" {% if selected_subject == s %}selected{% endif %}>{{ s }}</option>
             {% endfor %}
           </select>
-          <button type="submit" class="btn-success">🔍 تصفية التحليلات</button>
+          <button type="submit" class="btn-success">🔍 تصفية</button>
         </div>
       </form>
 
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>الاختبار</th>
-              <th>النوع</th>
-              <th>الصف / الفصل</th>
-              <th>المادة</th>
-              <th>المعلم</th>
-              <th>المختبرين</th>
-              <th>المتوسط</th>
-              <th class="no-print">إجراءات</th>
-            </tr>
-          </thead>
+          <thead><tr><th>الاختبار</th><th>النوع</th><th>الصف/الفصل</th><th>المادة</th><th>المعلم</th><th>المختبرين</th><th>المتوسط</th><th class="no-print">إجراء</th></tr></thead>
           <tbody>
             {% for item in coordinator_summary %}
             <tr>
@@ -478,91 +491,71 @@
               <td>{{ item.teacher_name }}</td>
               <td>{{ item.count }}</td>
               <td>
-                {% if item.avg_pct >= 75 %}
-                  <span class="badge badge-ok">{{ item.avg_pct }}%</span>
-                {% elif item.avg_pct >= 60 %}
-                  <span class="badge badge-mid">{{ item.avg_pct }}%</span>
-                {% else %}
-                  <span class="badge badge-off">{{ item.avg_pct }}%</span>
-                {% endif %}
+                <span class="badge {% if item.avg_pct >= 75 %}badge-ok{% elif item.avg_pct >= 60 %}badge-mid{% else %}badge-off{% endif %}">{{ item.avg_pct }}%</span>
               </td>
               <td class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
-                <a href="{{ url_for('dashboard', exam_id=item.id, grade=selected_grade, teacher_id=selected_teacher_id, subject=selected_subject) }}" class="btn btn-sm btn-outline">عرض التحليل</a>
+                <a href="{{ url_for('dashboard', exam_id=item.id, grade=selected_grade, teacher_id=selected_teacher_id, subject=selected_subject) }}" class="btn btn-sm btn-outline">تحليل</a>
                 <a href="{{ url_for('print_exam_report', exam_id=item.id) }}" target="_blank" class="btn btn-sm">🖨️ طباعة</a>
               </td>
             </tr>
             {% else %}
-            <tr><td colspan="8" style="color:var(--muted); text-align:center;">لا توجد اختبارات مطابقة للبحث.</td></tr>
+            <tr><td colspan="8" style="color:var(--muted); text-align:center;">لا توجد اختبارات مطابقة.</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
 
       {% if analysis %}
-      <div class="kpi-grid" style="margin-top:16px;">
+      <div class="kpi-grid" style="margin-top:14px;">
         <div class="kpi-box"><span class="val">{{ analysis.submissions_count }}</span><span class="lbl">عدد المختبرين</span></div>
         <div class="kpi-box"><span class="val">{{ analysis.avg_pct }}%</span><span class="lbl">متوسط الدرجات</span></div>
         <div class="kpi-box"><span class="val">{{ analysis.total_q }}</span><span class="lbl">عدد الأسئلة</span></div>
       </div>
       {% endif %}
 
-      <div id="chartModeBanner" class="demo-note" style="display:none; margin-top:14px;"></div>
+      <div id="chartModeBanner" class="demo-note" style="display:none; margin-top:10px;"></div>
       <div class="analytics-grid">
-        <div class="chart-card full">
-          <h3>📈 تطور متوسط الأداء عبر الاختبارات</h3>
-          <div class="chart-box"><canvas id="lineChart"></canvas></div>
-        </div>
-        <div class="chart-card">
-          <h3>📊 مقارنة الأداء بين المهارات</h3>
-          <div class="chart-box"><canvas id="barChart"></canvas></div>
-        </div>
+        <div class="chart-card full"><h3>📈 تطور متوسط الأداء عبر الاختبارات</h3><div class="chart-box"><canvas id="lineChart"></canvas></div></div>
+        <div class="chart-card"><h3>📊 مقارنة الأداء بين المهارات</h3><div class="chart-box"><canvas id="barChart"></canvas></div></div>
         <div class="chart-card">
           <h3>🥧 توزيع مستويات الطلاب</h3>
           <div class="pie-center-wrap">
             <canvas id="pieChart"></canvas>
-            <div class="pie-center-label">
-              <span class="num" id="masteryPercent">0%</span>
-              <span class="lbl">نسبة الإتقان</span>
-            </div>
+            <div class="pie-center-label"><span class="num" id="masteryPercent">0%</span><span class="lbl">نسبة الإتقان</span></div>
           </div>
         </div>
       </div>
     </div>
   {% endif %}
 
-  <!-- ================== المعلم / الموجه / المدير ================== -->
-  {% if role in ('teacher', 'counselor', 'principal') %}
-    {% if role == 'teacher' %}
-    <!-- ✅ أيقونة المهارات المنفصلة لكل صف لدى المعلم -->
+  <!-- ================== 3. المعلم ================== -->
+  {% if role == 'teacher' %}
     <div class="card no-print">
       <h2>🧩 مهارات كل صف على حدة (مع الأسئلة)</h2>
-      <p style="color:var(--muted); font-size:13px; margin:0 0 12px;">اضغط على أي صف لعرض المهارات التي قيّمت فيها طلاب هذا الصف فقط مع الأسئلة المرتبطة بكل مهارة دون خلط:</p>
       {% if teacher_class_skills %}
         <div class="class-skills-pills">
           {% for cls in teacher_class_skills %}
             <button type="button" class="class-skill-btn" onclick="showClassSkills('cls-panel-{{ loop.index }}', this)">
-              📘 {{ cls.grade }} / {{ cls.class_name }} ({{ cls.skills|length }} مهارات)
+              📘 {{ cls.grade }} / {{ cls.class_name }} ({{ cls.skills|length }})
             </button>
           {% endfor %}
         </div>
         {% for cls in teacher_class_skills %}
           <div id="cls-panel-{{ loop.index }}" class="class-skill-panel" style="display:none;">
-            <h3 style="margin:0 0 10px; color:var(--gold); font-size:15px;">الصف: {{ cls.grade }} / الفصل: {{ cls.class_name }}</h3>
+            <h3 style="margin:0 0 8px; color:var(--gold); font-size:14px;">{{ cls.grade }} / {{ cls.class_name }}</h3>
             {% for sk in cls.skills %}
               <div class="skill-item-box">
                 <div class="skill-item-head">
                   <span>🎯 {{ sk.skill }}</span>
                   <span class="badge {% if sk.pct is not none and sk.pct >= 75 %}badge-ok{% elif sk.pct is not none and sk.pct >= 60 %}badge-mid{% else %}badge-off{% endif %}">
-                    {% if sk.pct is not none %}نسبة الإتقان: {{ sk.pct }}%{% else %}لم يختبر بعد{% endif %}
+                    {% if sk.pct is not none %}إتقان: {{ sk.pct }}%{% else %}لم يختبر بعد{% endif %}
                   </span>
                 </div>
                 {% for q in sk.questions %}
                   <div class="skill-q-row">
                     <strong style="color:var(--gold);">س{{ q.num }} ({{ q.exam_title }}{% if q.subject %} - {{ q.subject }}{% endif %}):</strong>
                     {{ q.text }}
-                    <span style="color:var(--muted); margin-right:6px;">
-                      [الإجابة: {{ q.answer }}{% if q.pct is not none %} | إتقان السؤال: {{ q.pct }}%{% endif %}]
-                    </span>
+                    <span style="color:var(--muted);">[الإجابة: {{ q.answer }}{% if q.pct is not none %} | {{ q.pct }}%{% endif %}]</span>
                   </div>
                 {% endfor %}
               </div>
@@ -570,16 +563,18 @@
           </div>
         {% endfor %}
       {% else %}
-        <p style="color:var(--muted);">لم تقم بإنشاء اختبارات بعد لعرض مهارات الصفوف.</p>
+        <p style="color:var(--muted); margin:0;">لم تقم بإنشاء اختبارات بعد.</p>
       {% endif %}
     </div>
 
-    <div class="grid no-print">
+    <div class="grid-2 no-print">
       <div class="card">
         <h2>➕ إضافة طلاب</h2>
         <form method="POST" action="{{ url_for('add_students') }}">
-          <input type="text" name="grade" placeholder="الصف (مثال: السادس)" required>
-          <input type="text" name="class_name" placeholder="الفصل (مثال: أ)" required>
+          <div class="grid">
+            <input type="text" name="grade" placeholder="الصف (مثال: السادس)" required>
+            <input type="text" name="class_name" placeholder="الفصل (مثال: أ)" required>
+          </div>
           <textarea name="names" rows="4" placeholder="ضع كل اسم طالب في سطر" required></textarea>
           <button type="submit">إضافة الطلاب وتوليد الرموز</button>
         </form>
@@ -592,86 +587,64 @@
             <input type="text" name="title" placeholder="اسم الاختبار" required>
             <input type="number" id="questionCountInput" name="question_count" min="1" max="30" value="5" placeholder="عدد الأسئلة">
           </div>
-
           <div class="grid">
-            <input type="text" id="examGradeInput" name="grade" placeholder="الصف (مثال: السادس)" required>
-            <input type="text" name="class_name" placeholder="الفصل (مثال: أ)" required>
-          </div>
-
-          <div class="grid">
-            <input type="text" name="subject" placeholder="المادة (مثال: رياضيات)">
+            <input type="text" id="examGradeInput" name="grade" placeholder="الصف" required>
+            <input type="text" name="class_name" placeholder="الفصل" required>
+            <input type="text" name="subject" placeholder="المادة">
             <select name="exam_type">
               <option value="regular">تدريبي / صفي</option>
               <option value="pre_comprehensive">قبلي شامل</option>
               <option value="post_comprehensive">بعدي شامل</option>
             </select>
           </div>
-
           <div class="ai-box">
             <label>🎯 توليد أسئلة بالذكاء الاصطناعي من الأهداف / المهارات</label>
-            <textarea id="aiObjectives" rows="3" placeholder="اكتب الأهداف أو المهارات (مثال: العوامل الأولية، القوى والأسس، ترتيب العمليات)..."></textarea>
-            <button type="button" onclick="generateQuestionsFromObjectives()" class="btn-outline btn-sm">
-              ✨ توليد أسئلة من الأهداف
-            </button>
+            <textarea id="aiObjectives" rows="2" placeholder="اكتب الأهداف أو المهارات..."></textarea>
+            <button type="button" onclick="generateQuestionsFromObjectives()" class="btn-outline btn-sm">✨ توليد الأسئلة</button>
             <span id="aiGenStatus" style="display:block; font-size:12px; color:var(--muted); margin-top:6px;"></span>
           </div>
-
           <div id="questionsCardsContainer"></div>
-
           <textarea id="extractedQuestions" name="questions_text" rows="2" placeholder="أو الصق الأسئلة يدوياً (كل سؤال في سطر)..."></textarea>
           <textarea id="answerKeyInput" name="answer_key" rows="2" placeholder="مفتاح الإجابة (مثال: أ ب ج د)" required></textarea>
           <textarea id="skillsListInput" name="skills_list" rows="2" placeholder="المهارات (سطر لكل سؤال أو مفصولة بفاصلة)"></textarea>
-
-          <div class="ai-box">
-            <label>📎 إرفاق ورقة الاختبار PDF أو صور (اختياري — يدعم 20 صورة وأكثر)</label>
-            <input type="file" name="exam_files" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" style="margin-bottom:4px;">
-            <span style="font-size:12px; color:var(--muted);">عند إرفاق صور أو PDF ستظهر الأسئلة بالأعلى ودوائر التظليل بالأسفل.</span>
-          </div>
-
+          <input type="file" name="exam_files" multiple accept=".pdf,.png,.jpg,.jpeg,.webp">
           <button type="submit" class="btn-success">نشر الاختبار</button>
         </form>
       </div>
     </div>
-    {% endif %}
+  {% endif %}
 
-    {% if role == 'principal' %}
-    <!-- ✅ نموذج المدير: اختيار أسئلة محددة من كل اختبار (علوم، لغتي، رياضيات...) كما هي دون تغيير -->
+  <!-- ================== 4. المدير ================== -->
+  {% if role == 'principal' %}
     <div class="card no-print">
       <h2>📥 إنشاء اختبار قبلي / بعدي شامل (باختيار أسئلة محددة من اختبارات المعلمين)</h2>
       <form method="POST" action="{{ url_for('principal_import_exam') }}">
         <div class="grid">
-          <input type="text" name="title" placeholder="عنوان الاختبار الشامل (مثال: اختبار قبلي شامل - السادس)">
+          <input type="text" name="title" placeholder="عنوان الاختبار الشامل">
           <select name="exam_type" required>
             <option value="pre_comprehensive">اختبار قبلي شامل</option>
             <option value="post_comprehensive">اختبار بعدي شامل</option>
           </select>
         </div>
         <div class="grid">
-          <input type="text" name="grade" placeholder="الصف (اتركه فارغاً ليأخذه من أول اختبار)">
-          <input type="text" name="class_name" placeholder="الفصل (اتركه فارغاً ليأخذه من أول اختبار)">
+          <input type="text" name="grade" placeholder="الصف (تلقائي إن تُرك فارغاً)">
+          <input type="text" name="class_name" placeholder="الفصل (تلقائي إن تُرك فارغاً)">
           <input type="text" name="subject" placeholder="المادة (الافتراضي: شامل)">
         </div>
-
         <div class="ai-box">
           <label>🧩 افتح أي اختبار وحدّد الأسئلة المطلوبة فقط (مثلاً: س1 وس4 من العلوم، س2 من لغتي...):</label>
           {% if teacher_exams_for_import %}
-            <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
               {% for te in teacher_exams_for_import %}
                 <details style="background:rgba(16,60,47,0.65); border:1px solid var(--gold-border); border-radius:12px; padding:10px 12px;">
                   <summary style="cursor:pointer; font-weight:800; color:var(--gold); outline:none;">
-                    📚 {{ te.subject }} — {{ te.title }} ({{ te.grade }} / {{ te.class_name }}) — {{ te.teacher_name }} [{{ te.questions|length }} أسئلة]
+                    📚 {{ te.subject }} — {{ te.title }} ({{ te.grade }} / {{ te.class_name }}) — {{ te.teacher_name }} [{{ te.questions|length }}]
                   </summary>
-                  <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid rgba(217,182,107,0.2);">
+                  <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px; padding-top:8px; border-top:1px solid rgba(217,182,107,0.2);">
                     {% for q in te.questions %}
                       <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-weight:500; color:var(--text); font-size:13px;">
                         <input type="checkbox" name="selected_questions" value="{{ te.id }}:{{ loop.index0 }}" style="width:auto; margin-top:3px;">
-                        <span>
-                          <strong style="color:var(--gold);">سؤال {{ loop.index }}:</strong>
-                          {{ q.text }}
-                          <span style="color:var(--muted);">
-                            (الإجابة: {{ q.answer }} | المهارة: {{ q.skill or 'مهارة عامة' }})
-                          </span>
-                        </span>
+                        <span><strong style="color:var(--gold);">سؤال {{ loop.index }}:</strong> {{ q.text }} <span style="color:var(--muted);">({{ q.answer }} | {{ q.skill or 'مهارة عامة' }})</span></span>
                       </label>
                     {% endfor %}
                   </div>
@@ -679,33 +652,20 @@
               {% endfor %}
             </div>
           {% else %}
-            <p style="color:var(--muted); margin:6px 0 0; font-size:13px;">لا توجد اختبارات مضافة من المعلمين بعد للاستيراد منها.</p>
+            <p style="color:var(--muted); margin:6px 0 0; font-size:13px;">لا توجد اختبارات مضافة من المعلمين بعد.</p>
           {% endif %}
         </div>
-
         <button type="submit" class="btn-success">جمع ونشر الاختبار الشامل بالأسئلة المختارة</button>
       </form>
     </div>
 
-    <!-- ✅ سجل الاختبارات الخاص بالمدير -->
     <div class="card">
       <div class="report-header-bar">
         <h2 style="margin:0;">📒 سجل الاختبارات الخاص بالمدير ({{ principal_exam_log|length }})</h2>
-        <button type="button" onclick="window.print()" class="btn btn-sm no-print">🖨️ طباعة السجل (A4)</button>
       </div>
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>عنوان الاختبار</th>
-              <th>النوع</th>
-              <th>الصف / الفصل</th>
-              <th>المادة</th>
-              <th>المعلم / المنشئ</th>
-              <th class="no-print">طباعة</th>
-            </tr>
-          </thead>
+          <thead><tr><th>#</th><th>عنوان الاختبار</th><th>النوع</th><th>الصف/الفصل</th><th>المادة</th><th>المنشئ</th><th class="no-print">إجراءات</th></tr></thead>
           <tbody>
             {% for e in principal_exam_log %}
             <tr>
@@ -715,95 +675,88 @@
               <td>{{ e.grade }} / {{ e.class_name }}</td>
               <td>{{ e.subject or '—' }}</td>
               <td>{{ e.teacher_name or '—' }}</td>
-              <td class="no-print">
+              <td class="no-print" style="display:flex; gap:6px;">
+                <a href="{{ url_for('dashboard', exam_id=e.id) }}" class="btn btn-sm btn-outline">تحليل</a>
                 <a href="{{ url_for('print_exam_report', exam_id=e.id) }}" target="_blank" class="btn btn-sm">🖨️ طباعة</a>
               </td>
             </tr>
             {% else %}
-            <tr><td colspan="7" style="color:var(--muted); text-align:center;">لا توجد اختبارات مسجلة في السجل بعد.</td></tr>
+            <tr><td colspan="7" style="color:var(--muted); text-align:center;">لا توجد اختبارات في السجل بعد.</td></tr>
             {% endfor %}
           </tbody>
         </table>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- ================== القسم المشترك: الطلاب والاختبارات والتحليل (المعلم، الموجه، المدير) ================== -->
+  {% if role in ('teacher', 'counselor', 'principal') %}
+    {% if role in ('teacher', 'counselor') %}
+    <div class="grid-2 no-print">
+      <div class="card">
+        <h2>👨‍🎓 الطلاب المسجّلون ({{ students|length }})</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>الاسم</th><th>الصف/الفصل</th><th>الرمز</th>{% if role == 'teacher' %}<th>إجراء</th>{% endif %}</tr></thead>
+            <tbody>
+              {% for st in students %}
+              <tr>
+                <td>{{ st.name }}</td>
+                <td>{{ st.grade }} / {{ st.class_name }}</td>
+                <td><strong style="color:var(--gold);">{{ st.pin }}</strong></td>
+                {% if role == 'teacher' %}
+                <td>
+                  <form method="POST" action="{{ url_for('delete_student', student_id=st.id) }}" style="margin:0;" onsubmit="return confirm('حذف الطالب؟')">
+                    <button type="submit" class="btn-sm btn-danger">حذف</button>
+                  </form>
+                </td>
+                {% endif %}
+              </tr>
+              {% else %}
+              <tr><td colspan="4" style="color:var(--muted);">لا يوجد طلاب مسجّلون بعد.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📚 الاختبارات ({{ exams|length }})</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>العنوان</th><th>النوع</th><th>الصف</th><th>عرض</th></tr></thead>
+            <tbody>
+              {% for e in exams %}
+              <tr>
+                <td>{{ e.title }}</td>
+                <td><span class="badge badge-mid">{{ exam_type_label(e.exam_type) }}</span></td>
+                <td>{{ e.grade }} / {{ e.class_name }}</td>
+                <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <a href="{{ url_for('dashboard', exam_id=e.id) }}" class="btn btn-sm btn-outline">تحليل</a>
+                  <a href="{{ url_for('print_exam_report', exam_id=e.id) }}" target="_blank" class="btn btn-sm">🖨️</a>
+                  {% if role == 'teacher' %}
+                  <a href="{{ url_for('take_exam', exam_id=e.id) }}" class="btn btn-sm btn-outline">معاينة</a>
+                  <form method="POST" action="{{ url_for('delete_exam', exam_id=e.id) }}" style="margin:0;" onsubmit="return confirm('حذف الاختبار؟')">
+                    <button type="submit" class="btn-sm btn-danger">حذف</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="4" style="color:var(--muted);">لا توجد اختبارات بعد.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
     {% endif %}
 
-    {% if role in ('teacher', 'counselor') %}
-    <!-- جدول أسماء الطلاب المسجّلين -->
-    <div class="card no-print">
-      <h2>👨‍🎓 الطلاب المسجّلون ({{ students|length }})</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>اسم الطالب</th>
-              <th>الصف</th>
-              <th>الفصل</th>
-              <th>رمز الدخول</th>
-              {% if role == 'teacher' %}<th>إجراء</th>{% endif %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for st in students %}
-            <tr>
-              <td>{{ loop.index }}</td>
-              <td>{{ st.name }}</td>
-              <td>{{ st.grade }}</td>
-              <td>{{ st.class_name }}</td>
-              <td><strong style="color:var(--gold);">{{ st.pin }}</strong></td>
-              {% if role == 'teacher' %}
-              <td>
-                <form method="POST" action="{{ url_for('delete_student', student_id=st.id) }}" style="margin:0;" onsubmit="return confirm('حذف الطالب؟')">
-                  <button type="submit" class="btn-sm btn-danger">حذف</button>
-                </form>
-              </td>
-              {% endif %}
-            </tr>
-            {% else %}
-            <tr><td colspan="6" style="color:var(--muted);">لا يوجد طلاب مسجّلون بعد.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card no-print">
-      <h2>📚 الاختبارات ({{ exams|length }})</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>العنوان</th><th>النوع</th><th>الصف</th><th>الفصل</th><th>عرض</th></tr></thead>
-          <tbody>
-            {% for e in exams %}
-            <tr>
-              <td>{{ e.title }}</td>
-              <td><span class="badge badge-mid">{{ exam_type_label(e.exam_type) }}</span></td>
-              <td>{{ e.grade }}</td>
-              <td>{{ e.class_name }}</td>
-              <td style="display:flex; gap:6px; flex-wrap:wrap;">
-                <a href="{{ url_for('dashboard', exam_id=e.id) }}" class="btn btn-sm btn-outline">تحليل والدرجات</a>
-                <a href="{{ url_for('print_exam_report', exam_id=e.id) }}" target="_blank" class="btn btn-sm">🖨️ طباعة</a>
-                {% if role == 'teacher' %}
-                <a href="{{ url_for('take_exam', exam_id=e.id) }}" class="btn btn-sm btn-outline">معاينة</a>
-                <form method="POST" action="{{ url_for('delete_exam', exam_id=e.id) }}" style="margin:0;" onsubmit="return confirm('هل أنت متأكد من حذف هذا الاختبار وجميع إجاباته؟')">
-                  <button type="submit" class="btn-sm btn-danger">حذف</button>
-                </form>
-                {% endif %}
-              </td>
-            </tr>
-            {% else %}
-            <tr><td colspan="5" style="color:var(--muted);">لا توجد اختبارات بعد.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ✅ النتائج التفصيلية تنعكس لدى الموجه والمعلم فقط -->
+    <!-- ✅ التحليل الشامل والنتائج والرسوم البيانية (يظهر للمعلم والموجه والمدير) -->
     <div class="card" id="printableReport">
       <div class="report-header-bar">
         <h2 style="margin:0;">
-          🏆 تقرير درجات الطلاب وتحليل الأداء
+          🏆 تحليل النتائج ومؤشرات الأداء
           {% if analysis %}— {{ analysis.exam.title }}{% endif %}
         </h2>
         <button type="button" onclick="window.print()" class="btn btn-sm no-print">🖨️ طباعة التقرير (A4)</button>
@@ -816,21 +769,9 @@
         <div class="kpi-box"><span class="val">{{ analysis.total_q }}</span><span class="lbl">عدد الأسئلة</span></div>
       </div>
 
-      <h3 style="color:var(--gold); margin:10px 0 8px; font-size:15px;">📋 درجات كل طالب بالتفصيل</h3>
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>اسم الطالب</th>
-              <th>الصف / الفصل</th>
-              <th>الدرجة</th>
-              <th>النسبة</th>
-              <th>المستوى</th>
-              <th>نقاط القوة</th>
-              <th>تحتاج تعزيز / علاج</th>
-            </tr>
-          </thead>
+          <thead><tr><th>#</th><th>اسم الطالب</th><th>الصف/الفصل</th><th>الدرجة</th><th>النسبة</th><th>المستوى</th><th>نقاط القوة</th><th>تحتاج دعم</th></tr></thead>
           <tbody>
             {% for r in analysis.student_reports %}
             <tr>
@@ -840,48 +781,32 @@
               <td>{{ r.score }} / {{ r.total }}</td>
               <td><strong>{{ r.pct }}%</strong></td>
               <td>
-                {% if r.pct >= 75 %}
-                  <span class="badge badge-ok">متقن</span>
-                {% elif r.pct >= 60 %}
-                  <span class="badge badge-mid">يحتاج تعزيز</span>
-                {% else %}
-                  <span class="badge badge-off">خطة علاجية</span>
-                {% endif %}
+                {% if r.pct >= 75 %}<span class="badge badge-ok">متقن</span>
+                {% elif r.pct >= 60 %}<span class="badge badge-mid">تعزيز</span>
+                {% else %}<span class="badge badge-off">علاجي</span>{% endif %}
               </td>
               <td>{{ r.strengths | join('، ') if r.strengths else '—' }}</td>
               <td>{{ r.weaknesses | join('، ') if r.weaknesses else '—' }}</td>
             </tr>
             {% else %}
-            <tr>
-              <td colspan="8" style="color:var(--muted); text-align:center;">لم يسلّم أي طالب هذا الاختبار حتى الآن.</td>
-            </tr>
+            <tr><td colspan="8" style="color:var(--muted); text-align:center;">لم يسلّم أي طالب هذا الاختبار بعد.</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
       {% else %}
-      <p style="color:var(--muted);">لا يوجد اختبار محدد بعد لعرض درجات الطلاب.</p>
+      <p style="color:var(--muted);">اختر اختباراً من القائمة لعرض تحليله التفصيلي.</p>
       {% endif %}
 
-      <div id="chartModeBanner" class="demo-note" style="display:none; margin-top:14px;"></div>
-
+      <div id="chartModeBanner" class="demo-note" style="display:none; margin-top:12px;"></div>
       <div class="analytics-grid">
-        <div class="chart-card full">
-          <h3>📈 تطور متوسط الأداء عبر الاختبارات</h3>
-          <div class="chart-box"><canvas id="lineChart"></canvas></div>
-        </div>
-        <div class="chart-card">
-          <h3>📊 مقارنة الأداء بين المهارات</h3>
-          <div class="chart-box"><canvas id="barChart"></canvas></div>
-        </div>
+        <div class="chart-card full"><h3>📈 تطور متوسط الأداء عبر الاختبارات</h3><div class="chart-box"><canvas id="lineChart"></canvas></div></div>
+        <div class="chart-card"><h3>📊 مقارنة الأداء بين المهارات</h3><div class="chart-box"><canvas id="barChart"></canvas></div></div>
         <div class="chart-card">
           <h3>🥧 توزيع مستويات الطلاب</h3>
           <div class="pie-center-wrap">
             <canvas id="pieChart"></canvas>
-            <div class="pie-center-label">
-              <span class="num" id="masteryPercent">0%</span>
-              <span class="lbl">نسبة الإتقان</span>
-            </div>
+            <div class="pie-center-label"><span class="num" id="masteryPercent">0%</span><span class="lbl">نسبة الإتقان</span></div>
           </div>
         </div>
       </div>
@@ -892,17 +817,16 @@
         <span>اعتماد مدير المدرسة: .........................</span>
       </div>
     </div>
-    {% endif %}
   {% endif %}
 
-  <!-- ================== الطالب ================== -->
+  <!-- ================== 5. الطالب ================== -->
   {% if role == 'student' %}
     <div class="card">
       <h2>⏳ الاختبارات المتاحة</h2>
       {% for e in pending_exams %}
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid rgba(217,182,107,0.16);">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid rgba(217,182,107,0.16);">
           <strong>{{ e.title }}</strong>
-          <a href="{{ url_for('take_exam', exam_id=e.id) }}" class="btn btn-sm">بدء الاختبار</a>
+          <a href="{{ url_for('take_exam', exam_id=e.id) }}" class="btn btn-sm no-print">بدء الاختبار</a>
         </div>
       {% else %}
         <p style="color:var(--muted);">لا توجد اختبارات متاحة حالياً.</p>
@@ -913,21 +837,26 @@
       <h2>📊 ملخص أدائي</h2>
       <div id="chartModeBanner" class="demo-note" style="display:none;"></div>
       <div class="analytics-grid">
-        <div class="chart-card full">
-          <h3>📈 تطور درجاتي</h3>
-          <div class="chart-box"><canvas id="lineChart"></canvas></div>
-        </div>
+        <div class="chart-card full"><h3>📈 تطور درجاتي</h3><div class="chart-box"><canvas id="lineChart"></canvas></div></div>
         <div class="chart-card">
           <h3>🥧 توزيع مستوياتي</h3>
           <div class="pie-center-wrap">
             <canvas id="pieChart"></canvas>
-            <div class="pie-center-label">
-              <span class="num" id="masteryPercent">0%</span>
-              <span class="lbl">نسبة الإتقان</span>
-            </div>
+            <div class="pie-center-label"><span class="num" id="masteryPercent">0%</span><span class="lbl">نسبة الإتقان</span></div>
           </div>
         </div>
       </div>
+    </div>
+  {% endif %}
+
+  <!-- ================== خانة ملاحظات تطوير المنصة (لدى الكل ما عدا المسؤول) ================== -->
+  {% if role != 'admin' %}
+    <div class="card no-print">
+      <h2>💡 ملاحظات ومقترحات لتطوير المنصة</h2>
+      <form method="POST" action="{{ url_for('add_feedback') }}">
+        <textarea name="message" rows="2" placeholder="اكتب ملاحظتك أو مقترحك لتطوير المنصة (تصل مباشرة إلى مسؤول المنصة)..." required></textarea>
+        <button type="submit" class="btn-outline">📨 إرسال الملاحظة للمسؤول</button>
+      </form>
     </div>
   {% endif %}
 
@@ -944,43 +873,27 @@ function showClassSkills(panelId, btn) {
 }
 
 let generatedItems = [];
-
 function syncHiddenFields() {
   document.getElementById('extractedQuestions').value = generatedItems.map(i => i.text.replace(/\n/g, ' ').trim()).join('\n');
   document.getElementById('answerKeyInput').value = generatedItems.map(i => i.answer).join(' ');
   document.getElementById('skillsListInput').value = generatedItems.map(i => i.skill).join('\n');
   document.getElementById('questionCountInput').value = generatedItems.length;
 }
-
 function renderQuestionCards() {
   const box = document.getElementById('questionsCardsContainer');
   box.innerHTML = '';
   const opts = ['أ', 'ب', 'ج', 'د'];
-
   generatedItems.forEach((item, idx) => {
     const card = document.createElement('div');
     card.className = 'q-preview-card';
-
-    const head = document.createElement('div');
-    head.className = 'q-preview-head';
-    head.innerHTML = `<span class="q-num-badge">سؤال ${idx + 1}</span><span>${item.skill || 'مهارة عامة'}</span>`;
-    card.appendChild(head);
-
+    card.innerHTML = `<div class="q-preview-head"><span class="q-num-badge">سؤال ${idx + 1}</span><span>${item.skill || 'مهارة عامة'}</span></div>`;
     const ta = document.createElement('textarea');
-    ta.rows = 2;
-    ta.value = item.text;
-    ta.style.marginBottom = '6px';
+    ta.rows = 2; ta.value = item.text; ta.style.marginBottom = '6px';
     ta.oninput = (e) => { generatedItems[idx].text = e.target.value; syncHiddenFields(); };
     card.appendChild(ta);
-
-    const bubbles = document.createElement('div');
-    bubbles.className = 'q-bubbles';
-    const lbl = document.createElement('span');
-    lbl.style.fontSize = '12px';
-    lbl.style.color = '#b7cfc5';
-    lbl.textContent = 'الإجابة الصحيحة:';
+    const bubbles = document.createElement('div'); bubbles.className = 'q-bubbles';
+    const lbl = document.createElement('span'); lbl.style.fontSize = '12px'; lbl.style.color = '#b7cfc5'; lbl.textContent = 'الإجابة:';
     bubbles.appendChild(lbl);
-
     opts.forEach(opt => {
       const b = document.createElement('span');
       b.className = 'q-bubble' + (item.answer === opt ? ' selected' : '');
@@ -988,56 +901,42 @@ function renderQuestionCards() {
       b.onclick = () => { generatedItems[idx].answer = opt; syncHiddenFields(); renderQuestionCards(); };
       bubbles.appendChild(b);
     });
-
     card.appendChild(bubbles);
     box.appendChild(card);
   });
 }
-
 async function generateQuestionsFromObjectives() {
   const objectives = document.getElementById('aiObjectives').value.trim();
   const grade = document.getElementById('examGradeInput').value.trim() || 'المرحلة الابتدائية';
   const count = parseInt(document.getElementById('questionCountInput').value || '5', 10);
   const status = document.getElementById('aiGenStatus');
-
-  if (!objectives) { status.textContent = '⚠️ اكتب الأهداف أو المهارات أولاً.'; return; }
-  status.textContent = '⏳ جاري توليد الأسئلة بالذكاء الاصطناعي...';
-
+  if (!objectives) { status.textContent = '⚠️ اكتب الأهداف أولاً.'; return; }
+  status.textContent = '⏳ جاري التوليد...';
   try {
     const res = await fetch('/teacher/generate-questions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ objectives, grade, count })
     });
     const data = await res.json();
     if (!res.ok) { status.textContent = '❌ ' + (data.error || 'تعذر التوليد'); return; }
-
     const qLines = (data.questions_text || '').split('\n').filter(Boolean);
     const ansLines = (data.answer_key || '').split(/\s+/).filter(Boolean);
     const skLines = (data.skills_list || '').split('\n').filter(Boolean);
-
-    generatedItems = qLines.map((txt, i) => ({
-      text: txt,
-      answer: ansLines[i] || 'أ',
-      skill: skLines[i] || 'مهارة عامة'
-    }));
-
-    syncHiddenFields();
-    renderQuestionCards();
-    status.textContent = `✅ تم توليد ${generatedItems.length} أسئلة — كل سؤال في مربع مستقل وتحته دوائر التظليل.`;
+    generatedItems = qLines.map((txt, i) => ({ text: txt, answer: ansLines[i] || 'أ', skill: skLines[i] || 'مهارة عامة' }));
+    syncHiddenFields(); renderQuestionCards();
+    status.textContent = `✅ تم توليد ${generatedItems.length} أسئلة.`;
   } catch (err) {
-    status.textContent = '❌ فشل الاتصال بالسيرفر: ' + err.message;
+    status.textContent = '❌ ' + err.message;
   }
 }
 </script>
 {% endif %}
 
-{% if role in ('coordinator', 'teacher', 'counselor', 'student') %}
+{% if role != 'admin' %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const pd = document.getElementById('printDate');
   if (pd) pd.textContent = new Date().toLocaleDateString('ar-SA');
-
   if (typeof Chart === 'undefined') return;
 
   Chart.defaults.font.family = "'Tajawal', sans-serif";
@@ -1057,9 +956,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const banner = document.getElementById('chartModeBanner');
     if (banner) {
       banner.style.display = 'block';
-      banner.textContent = 'ℹ️ هذه بيانات عرض تجريبية للتأكد من عمل الرسوم البيانية، وستتحدّث تلقائياً بالأرقام الحقيقية فور تسليم أول طالب للاختبار.';
+      banner.textContent = 'ℹ️ هذه بيانات عرض تجريبية مؤقتة، وتتحدّث تلقائياً بالأرقام الحقيقية فور تسليم أول طالب.';
     }
-    if (lineLabels.length === 0) lineLabels = ['الاختبار التشخيصي', 'الاختبار القصير ١', 'الاختبار القصير ٢'];
+    if (lineLabels.length === 0) lineLabels = ['التشخيصي', 'القصير ١', 'القصير ٢'];
     if (lineData.length === 0 || !hasLine) lineData = [65, 78, 86];
     if (barLabels.length === 0) barLabels = ['الجمع', 'الطرح', 'الضرب'];
     if (barData.length === 0 || !hasBar) barData = [88, 74, 62];
@@ -1073,36 +972,13 @@ document.addEventListener('DOMContentLoaded', function () {
   const lineCanvas = document.getElementById('lineChart');
   if (lineCanvas) {
     const lineCtx = lineCanvas.getContext('2d');
-    const lineGradient = lineCtx.createLinearGradient(0, 0, 0, 250);
+    const lineGradient = lineCtx.createLinearGradient(0, 0, 0, 240);
     lineGradient.addColorStop(0, 'rgba(217, 182, 107, 0.35)');
     lineGradient.addColorStop(1, 'rgba(217, 182, 107, 0.02)');
     new Chart(lineCtx, {
       type: 'line',
-      data: {
-        labels: lineLabels,
-        datasets: [{
-          label: 'متوسط الدرجات (%)',
-          data: lineData,
-          borderColor: '#d9b66b',
-          borderWidth: 3,
-          backgroundColor: lineGradient,
-          fill: true,
-          tension: 0.4,
-          pointRadius: 5,
-          pointBackgroundColor: '#07261d',
-          pointBorderColor: '#d9b66b',
-          pointBorderWidth: 2.5
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { beginAtZero: true, max: 100, grid: { color: 'rgba(217, 182, 107, 0.12)' }, ticks: { callback: (v) => v + '%' } },
-          x: { grid: { display: false } }
-        }
-      }
+      data: { labels: lineLabels, datasets: [{ label: 'متوسط الدرجات (%)', data: lineData, borderColor: '#d9b66b', borderWidth: 3, backgroundColor: lineGradient, fill: true, tension: 0.4, pointRadius: 5, pointBackgroundColor: '#07261d', pointBorderColor: '#d9b66b', pointBorderWidth: 2.5 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100, grid: { color: 'rgba(217, 182, 107, 0.12)' }, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } } }
     });
   }
 
@@ -1110,25 +986,8 @@ document.addEventListener('DOMContentLoaded', function () {
   if (barCanvas) {
     new Chart(barCanvas, {
       type: 'bar',
-      data: {
-        labels: barLabels.length ? barLabels : ['مهارة عامة'],
-        datasets: [{
-          label: 'نسبة الإتقان (%)',
-          data: barData.length ? barData : [0],
-          backgroundColor: (barData.length ? barData : [0]).map(v => v >= 85 ? '#34d399' : (v >= 70 ? '#d9b66b' : '#f87171')),
-          borderRadius: 10,
-          maxBarThickness: 48
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { beginAtZero: true, max: 100, grid: { color: 'rgba(217, 182, 107, 0.12)' }, ticks: { callback: (v) => v + '%' } },
-          x: { grid: { display: false } }
-        }
-      }
+      data: { labels: barLabels.length ? barLabels : ['مهارة عامة'], datasets: [{ label: 'نسبة الإتقان (%)', data: barData.length ? barData : [0], backgroundColor: (barData.length ? barData : [0]).map(v => v >= 85 ? '#34d399' : (v >= 70 ? '#d9b66b' : '#f87171')), borderRadius: 10, maxBarThickness: 48 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100, grid: { color: 'rgba(217, 182, 107, 0.12)' }, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } } }
     });
   }
 
@@ -1136,18 +995,8 @@ document.addEventListener('DOMContentLoaded', function () {
   if (pieCanvas) {
     new Chart(pieCanvas, {
       type: 'doughnut',
-      data: {
-        labels: ['متقن', 'يحتاج تعزيز', 'خطة علاجية'],
-        datasets: [{ data: pieData, backgroundColor: ['#34d399', '#d9b66b', '#f87171'], borderColor: '#103c2f', borderWidth: 2 }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '68%',
-        plugins: {
-          legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, color: '#f8fafc' } }
-        }
-      }
+      data: { labels: ['متقن', 'يحتاج تعزيز', 'خطة علاجية'], datasets: [{ data: pieData, backgroundColor: ['#34d399', '#d9b66b', '#f87171'], borderColor: '#103c2f', borderWidth: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, color: '#f8fafc' } } } }
     });
   }
 });
