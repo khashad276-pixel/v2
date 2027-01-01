@@ -635,26 +635,55 @@
     {% endif %}
 
     {% if role == 'principal' %}
-    <!-- ✅ نموذج المدير المقيد بـ (قبلي شامل / بعدي شامل فقط) -->
+    <!-- ✅ نموذج المدير: اختيار أسئلة محددة من كل اختبار (علوم، لغتي، رياضيات...) كما هي دون تغيير -->
     <div class="card no-print">
-      <h2>📝 إنشاء اختبار قبلي / بعدي شامل (صلاحية المدير)</h2>
-      <form method="POST" action="{{ url_for('create_exam') }}" enctype="multipart/form-data">
+      <h2>📥 إنشاء اختبار قبلي / بعدي شامل (باختيار أسئلة محددة من اختبارات المعلمين)</h2>
+      <form method="POST" action="{{ url_for('principal_import_exam') }}">
         <div class="grid">
-          <input type="text" name="title" placeholder="اسم الاختبار الشامل" required>
+          <input type="text" name="title" placeholder="عنوان الاختبار الشامل (مثال: اختبار قبلي شامل - السادس)">
           <select name="exam_type" required>
             <option value="pre_comprehensive">اختبار قبلي شامل</option>
             <option value="post_comprehensive">اختبار بعدي شامل</option>
           </select>
         </div>
         <div class="grid">
-          <input type="text" name="grade" placeholder="الصف (مثال: السادس)" required>
-          <input type="text" name="class_name" placeholder="الفصل (مثال: أ)" required>
-          <input type="text" name="subject" placeholder="المادة (مثال: رياضيات)" required>
+          <input type="text" name="grade" placeholder="الصف (اتركه فارغاً ليأخذه من أول اختبار)">
+          <input type="text" name="class_name" placeholder="الفصل (اتركه فارغاً ليأخذه من أول اختبار)">
+          <input type="text" name="subject" placeholder="المادة (الافتراضي: شامل)">
         </div>
-        <textarea name="questions_text" rows="2" placeholder="نص الأسئلة (كل سؤال في سطر)..."></textarea>
-        <textarea name="answer_key" rows="2" placeholder="مفتاح الإجابة (مثال: أ ب ج د)" required></textarea>
-        <textarea name="skills_list" rows="2" placeholder="المهارات (سطر لكل سؤال أو مفصولة بفاصلة)"></textarea>
-        <button type="submit" class="btn-success">حفظ ونشر الاختبار الشامل</button>
+
+        <div class="ai-box">
+          <label>🧩 افتح أي اختبار وحدّد الأسئلة المطلوبة فقط (مثلاً: س1 وس4 من العلوم، س2 من لغتي...):</label>
+          {% if teacher_exams_for_import %}
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+              {% for te in teacher_exams_for_import %}
+                <details style="background:rgba(16,60,47,0.65); border:1px solid var(--gold-border); border-radius:12px; padding:10px 12px;">
+                  <summary style="cursor:pointer; font-weight:800; color:var(--gold); outline:none;">
+                    📚 {{ te.subject }} — {{ te.title }} ({{ te.grade }} / {{ te.class_name }}) — {{ te.teacher_name }} [{{ te.questions|length }} أسئلة]
+                  </summary>
+                  <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid rgba(217,182,107,0.2);">
+                    {% for q in te.questions %}
+                      <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-weight:500; color:var(--text); font-size:13px;">
+                        <input type="checkbox" name="selected_questions" value="{{ te.id }}:{{ loop.index0 }}" style="width:auto; margin-top:3px;">
+                        <span>
+                          <strong style="color:var(--gold);">سؤال {{ loop.index }}:</strong>
+                          {{ q.text }}
+                          <span style="color:var(--muted);">
+                            (الإجابة: {{ q.answer }} | المهارة: {{ q.skill or 'مهارة عامة' }})
+                          </span>
+                        </span>
+                      </label>
+                    {% endfor %}
+                  </div>
+                </details>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p style="color:var(--muted); margin:6px 0 0; font-size:13px;">لا توجد اختبارات مضافة من المعلمين بعد للاستيراد منها.</p>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn-success">جمع ونشر الاختبار الشامل بالأسئلة المختارة</button>
       </form>
     </div>
 
