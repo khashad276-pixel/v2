@@ -576,9 +576,26 @@ def dashboard():
 
         ctx["exams"] = exams
 
-        # سجل خاص بالمدير يحفظ فيه كل الاختبارات
+        # سجل خاص بالمدير + قائمة اختبارات المعلمين بأسئلتها التفصيلية للاستيراد الانتقائي
         if role == "principal":
             ctx["principal_exam_log"] = exams
+            import_list = []
+            for e in exams:
+                try:
+                    qs = json.loads(e["questions_json"] or "[]")
+                except Exception:
+                    qs = []
+                if qs:
+                    import_list.append({
+                        "id": e["id"],
+                        "title": e["title"],
+                        "grade": e["grade"],
+                        "class_name": e["class_name"],
+                        "subject": safe_get(e, "subject", "") or "—",
+                        "teacher_name": safe_get(e, "teacher_name", "معلم"),
+                        "questions": qs,
+                    })
+            ctx["teacher_exams_for_import"] = import_list
 
         # النتائج التفصيلية تنعكس لدى الموجه والمعلم فقط
         if role in ("teacher", "counselor"):
@@ -1120,6 +1137,107 @@ def create_exam():
     conn.commit()
     conn.close()
     flash(f"تم إنشاء اختبار ({title}) - [{exam_type_label(exam_type)}] بـ {len(questions)} سؤال ونشره للطلاب.")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/principal/exam/import", methods=["POST"])
+def principal_import_exam():
+    """استيراد أسئلة محددة من اختبارات المعلمين كما هي دون تغيير."""
+    if session.get("role") != "principal":
+        return redirect(url_for("portal"))
+
+    title = request.form.get("title", "").strip()
+    exam_type = request.form.get("exam_type", "pre_comprehensive").strip()
+    grade = request.form.get("grade", "").strip()
+    class_name = request.form.get("class_name", "").strip()
+    subject = request.form.get("subject", "").strip() or "شامل"
+    selected_refs = request.form.getlist("selected_questions")
+
+    if exam_type not in ("pre_comprehensive", "post_comprehensive"):
+        flash("صلاحية المدير مقتصرة على إنشاء اختبار قبلي شامل أو بعدي شامل فقط.")
+        return redirect(url_for("dashboard"))
+
+    if not selected_refs:
+        flash("يرجى تحديد سؤال واحد على الأقل من اختبارات المعلمين للاستيراد.")
+        return redirect(url_for("dashboard"))
+
+    picks_by_exam = {}
+    for ref in selected_refs:
+        if ":" not in ref:
+            continue
+        eid_str, qidx_str = ref.split(":", 1)
+        if eid_str.isdigit() and qidx_str.isdigit():
+            picks_by_exam.setdefault(int(eid_str), []).append(int(qidx_str))
+
+    conn = db.get_db()
+    combined_questions = []
+    combined_files = []
+    q_counter = 1
+    first_src = None
+
+    for eid, q_indices in picks_by_exam.items():
+        src = conn.execute(
+            "SELECT * FROM exams WHERE id = ? AND school_id = ?",
+            (eid, session["school_id"]),
+        ).fetchone()
+        if not src:
+            continue
+        if first_src is None:
+            first_src = src
+
+        try:
+            src_questions = json.loads(src["questions_json"] or "[]")
+        except Exception:
+            src_questions = []
+
+        src_subject = safe_get(src, "subject", "") or src["title"]
+        for idx in q_indices:
+            if 0 <= idx < len(src_questions):
+                q_copy = dict(src_questions[idx])
+                q_copy["num"] = q_counter
+                if "source_subject" not in q_copy:
+                    q_copy["source_subject"] = src_subject
+                combined_questions.append(q_copy)
+                q_counter += 1
+
+        try:
+            src_files = json.loads(src["pdf_or_image_url"] or "[]")
+        except Exception:
+            src_files = []
+        for f_url in src_files:
+            if f_url not in combined_files:
+                combined_files.append(f_url)
+
+    if not combined_questions:
+        conn.close()
+        flash("لم يتم العثور على الأسئلة المحددة.")
+        return redirect(url_for("dashboard"))
+
+    final_title = title or f"{exam_type_label(exam_type)} (مجمّع - {len(combined_questions)} سؤال)"
+    final_grade = grade or (first_src["grade"] if first_src else "")
+    final_class = class_name or (first_src["class_name"] if first_src else "")
+
+    conn.execute(
+        """INSERT INTO exams (school_id, teacher_id, title, grade, class_name, subject, exam_type, pdf_or_image_url, questions_json, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')""",
+        (
+            session["school_id"],
+            session["user_id"],
+            final_title,
+            final_grade,
+            final_class,
+            subject,
+            exam_type,
+            json.dumps(combined_files, ensure_ascii=False),
+            json.dumps(combined_questions, ensure_ascii=False),
+        ),
+    )
+    conn.commit()
+    conn.close()
+    flash(
+        f"تم إنشاء الاختبار الشامل ({final_title}) [{exam_type_label(exam_type)}] "
+        f"بـ {len(combined_questions)} سؤال مختارة من اختبارات المعلمين دون أي تغيير."
+    )
     return redirect(url_for("dashboard"))
 
 
